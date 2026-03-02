@@ -24,6 +24,11 @@ const GradingDashboard = () => {
   const [savingIds, setSavingIds] = useState(new Set());
   const [flaggedIds, setFlaggedIds] = useState(new Set());
   const [flaggingIds, setFlaggingIds] = useState(new Set());
+  const [flagOpenId, setFlagOpenId] = useState(null);
+  const [flagReason, setFlagReason] = useState('');
+  const [flagReasons, setFlagReasons] = useState({});
+  const [flagEditId, setFlagEditId] = useState(null);
+  const [flagEditReason, setFlagEditReason] = useState('');
 
   // Annotation state
   const [canvasMode, setCanvasMode] = useState(false);
@@ -38,7 +43,7 @@ const GradingDashboard = () => {
   // Draggable split state (percentage for image side)
   const [imageSplit, setImageSplit] = useState(() => {
     const saved = localStorage.getItem('gd-split');
-    return saved ? parseFloat(saved) : 65;
+    return saved ? parseFloat(saved) : 90;
   });
   const isDragging = useRef(false);
   const rowRef = useRef(null);
@@ -118,13 +123,28 @@ const GradingDashboard = () => {
     }
   }, [savingIds, session]);
 
-  const handleFlag = useCallback(async (answer) => {
+  const handleFlagToggle = useCallback((answer) => {
+    if (flaggedIds.has(answer.answer_id)) return;
+    if (flagOpenId === answer.answer_id) {
+      setFlagOpenId(null);
+      setFlagReason('');
+    } else {
+      setFlagOpenId(answer.answer_id);
+      setFlagReason('');
+    }
+  }, [flaggedIds, flagOpenId]);
+
+  const handleFlagSubmit = useCallback(async (answer) => {
     if (flaggedIds.has(answer.answer_id) || flaggingIds.has(answer.answer_id)) return;
 
     setFlaggingIds(prev => new Set(prev).add(answer.answer_id));
     try {
-      await gradingAPI.flagAnswerSheet(answer.answer_id);
+      const reason = flagReason.trim();
+      await gradingAPI.flagAnswerSheet(answer.answer_id, reason);
       setFlaggedIds(prev => new Set(prev).add(answer.answer_id));
+      setFlagReasons(prev => ({ ...prev, [answer.answer_id]: reason }));
+      setFlagOpenId(null);
+      setFlagReason('');
       setToast({ message: `${answer.anonymous_code}: flagged as invalid`, type: 'success' });
     } catch (err) {
       setToast({ message: 'Failed to flag: ' + err.message, type: 'error' });
@@ -135,7 +155,29 @@ const GradingDashboard = () => {
         return next;
       });
     }
-  }, [flaggedIds, flaggingIds]);
+  }, [flaggedIds, flaggingIds, flagReason]);
+
+  const handleFlagReasonUpdate = useCallback(async (answer) => {
+    if (flaggingIds.has(answer.answer_id)) return;
+
+    setFlaggingIds(prev => new Set(prev).add(answer.answer_id));
+    try {
+      const reason = flagEditReason.trim();
+      await gradingAPI.flagAnswerSheet(answer.answer_id, reason);
+      setFlagReasons(prev => ({ ...prev, [answer.answer_id]: reason }));
+      setFlagEditId(null);
+      setFlagEditReason('');
+      setToast({ message: `${answer.anonymous_code}: feedback updated`, type: 'success' });
+    } catch (err) {
+      setToast({ message: 'Failed to update feedback: ' + err.message, type: 'error' });
+    } finally {
+      setFlaggingIds(prev => {
+        const next = new Set(prev);
+        next.delete(answer.answer_id);
+        return next;
+      });
+    }
+  }, [flaggingIds, flagEditReason]);
 
   // --- Annotation handlers ---
   const handleCanvasModeToggle = useCallback(() => {
@@ -353,7 +395,7 @@ const GradingDashboard = () => {
       if (!isDragging.current || !rowRef.current) return;
       const rect = rowRef.current.getBoundingClientRect();
       const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-      const pct = Math.min(85, Math.max(30, (x / rect.width) * 100));
+      const pct = Math.min(93, Math.max(30, (x / rect.width) * 100));
       setImageSplit(pct);
     };
 
@@ -495,9 +537,92 @@ const GradingDashboard = () => {
                 className={`gd-row ${isGraded ? 'gd-row--graded' : ''}`}
                 ref={index === 0 ? rowRef : undefined}
               >
-                {/* Left: Student code + image */}
+                {/* Left: Student code + flag + image */}
                 <div className="gd-row-left" style={{ flex: `0 0 ${imageSplit}%` }}>
-                  <span className="gd-student-code">{answer.anonymous_code}</span>
+                  <div className="gd-student-info">
+                    <span className="gd-student-code">{answer.anonymous_code}</span>
+                    <button
+                      className={`gd-flag-btn ${flaggedIds.has(answer.answer_id) ? 'gd-flag-btn--flagged' : ''} ${flagOpenId === answer.answer_id ? 'gd-flag-btn--open' : ''}`}
+                      onClick={() => handleFlagToggle(answer)}
+                      disabled={flaggedIds.has(answer.answer_id) || flaggingIds.has(answer.answer_id)}
+                      title={flaggedIds.has(answer.answer_id) ? 'Flagged as invalid' : 'Flag as invalid extraction'}
+                    >
+                      <FaFlag size={10} />
+                      <span>{flaggedIds.has(answer.answer_id) ? 'Flagged' : 'Flag'}</span>
+                    </button>
+                    {flagOpenId === answer.answer_id && !flaggedIds.has(answer.answer_id) && (
+                      <div className="gd-flag-reason">
+                        <textarea
+                          className="gd-flag-reason-input"
+                          placeholder="Reason for flagging (optional)"
+                          value={flagReason}
+                          onChange={(e) => setFlagReason(e.target.value)}
+                          rows={2}
+                          autoFocus
+                        />
+                        <div className="gd-flag-reason-actions">
+                          <button
+                            className="gd-flag-submit-btn"
+                            onClick={() => handleFlagSubmit(answer)}
+                            disabled={flaggingIds.has(answer.answer_id)}
+                          >
+                            {flaggingIds.has(answer.answer_id) ? 'Flagging...' : 'Submit'}
+                          </button>
+                          <button
+                            className="gd-flag-cancel-btn"
+                            onClick={() => { setFlagOpenId(null); setFlagReason(''); }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {flaggedIds.has(answer.answer_id) && flagEditId !== answer.answer_id && (
+                      <div className="gd-flag-feedback">
+                        {flagReasons[answer.answer_id] ? (
+                          <p className="gd-flag-feedback-text">{flagReasons[answer.answer_id]}</p>
+                        ) : (
+                          <p className="gd-flag-feedback-empty">No feedback</p>
+                        )}
+                        <button
+                          className="gd-flag-edit-btn"
+                          onClick={() => {
+                            setFlagEditId(answer.answer_id);
+                            setFlagEditReason(flagReasons[answer.answer_id] || '');
+                          }}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    )}
+                    {flagEditId === answer.answer_id && (
+                      <div className="gd-flag-reason">
+                        <textarea
+                          className="gd-flag-reason-input"
+                          placeholder="Update feedback"
+                          value={flagEditReason}
+                          onChange={(e) => setFlagEditReason(e.target.value)}
+                          rows={2}
+                          autoFocus
+                        />
+                        <div className="gd-flag-reason-actions">
+                          <button
+                            className="gd-flag-submit-btn"
+                            onClick={() => handleFlagReasonUpdate(answer)}
+                            disabled={flaggingIds.has(answer.answer_id)}
+                          >
+                            {flaggingIds.has(answer.answer_id) ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            className="gd-flag-cancel-btn"
+                            onClick={() => { setFlagEditId(null); setFlagEditReason(''); }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <div
                     className="gd-image-wrap"
                     onClick={() => {
@@ -564,20 +689,11 @@ const GradingDashboard = () => {
                   <div className="gd-grade-status">
                     {isSaving && <span className="gd-saving">Saving...</span>}
                     {isGraded && !isSaving && (
-                      <span className="gd-graded-label">✓ Graded: {answer.marks_awarded}</span>
+                      <span className="gd-graded-label">✓ {answer.marks_awarded}</span>
                     )}
                     {!isGraded && !isSaving && (
-                      <span className="gd-ungraded-label">Click to grade</span>
+                      <span className="gd-ungraded-label">Grade</span>
                     )}
-                    <button
-                      className={`gd-flag-btn ${flaggedIds.has(answer.answer_id) ? 'gd-flag-btn--flagged' : ''}`}
-                      onClick={() => handleFlag(answer)}
-                      disabled={flaggedIds.has(answer.answer_id) || flaggingIds.has(answer.answer_id)}
-                      title={flaggedIds.has(answer.answer_id) ? 'Flagged as invalid' : 'Flag as invalid extraction'}
-                    >
-                      <FaFlag size={12} />
-                      <span>{flaggedIds.has(answer.answer_id) ? 'Flagged' : 'Flag'}</span>
-                    </button>
                   </div>
                 </div>
               </div>

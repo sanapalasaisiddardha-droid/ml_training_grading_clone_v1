@@ -108,9 +108,10 @@ export const gradingAPI = {
   },
 
   // Flag an answer sheet extraction as invalid
-  flagAnswerSheet: async (answerId) => {
+  flagAnswerSheet: async (answerId, reason = '') => {
     const response = await api.post('/uploads/flag-answer-sheet/', {
       answer_id: answerId,
+      reason,
     });
     return response.data;
   },

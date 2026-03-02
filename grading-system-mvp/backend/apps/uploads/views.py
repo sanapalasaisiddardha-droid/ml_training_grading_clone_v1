@@ -339,12 +339,16 @@ def flag_answer_sheet(request):
     sheet = get_object_or_404(AnswerSheet, answer_id=answer_id)
     sheet.is_flagged = True
     sheet.flagged_at = timezone.now()
-    sheet.save(update_fields=['is_flagged', 'flagged_at'])
+    flag_reason = request.data.get('reason', '')
+    if flag_reason:
+        sheet.flag_reason = flag_reason
+    sheet.save(update_fields=['is_flagged', 'flagged_at', 'flag_reason'])
 
     return Response({
         'message': 'Answer sheet flagged as invalid',
         'answer_id': str(sheet.answer_id),
         'flagged_at': sheet.flagged_at.isoformat(),
+        'flag_reason': sheet.flag_reason,
     })
 
 

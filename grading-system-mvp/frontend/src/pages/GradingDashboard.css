@@ -220,6 +220,14 @@
   background: #16a34a;
 }
 
+.gd-student-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .gd-image-wrap {
   position: relative;
   flex: 1;
@@ -285,9 +293,9 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 16px;
+  padding: 8px 4px;
   border-left: none;
-  gap: 12px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -303,7 +311,7 @@
 .gd-marks-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   justify-content: center;
 }
 
@@ -313,10 +321,10 @@
 }
 
 .gd-mark-btn {
-  min-width: 48px;
-  height: 40px;
-  padding: 0 10px;
-  font-size: 14px;
+  min-width: 36px;
+  height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
   font-weight: 700;
   border: 2px solid #e2e8f0;
   background: white;
@@ -378,35 +386,176 @@
 .gd-flag-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  margin-top: 6px;
-  padding: 4px 10px;
-  font-size: 12px;
+  margin-top: 4px;
+  padding: 5px 10px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.gd-flag-btn:hover:not(:disabled) {
+  color: #dc2626;
+  border-color: #f87171;
+  background: #fef2f2;
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);
+  transform: translateY(-1px);
+}
+
+.gd-flag-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(239, 68, 68, 0.1);
+}
+
+.gd-flag-btn--flagged {
+  color: white;
+  border-color: #ef4444;
+  background: #ef4444;
+  cursor: default;
+  box-shadow: 0 1px 3px rgba(239, 68, 68, 0.25);
+}
+
+.gd-flag-btn--open {
+  color: #dc2626;
+  border-color: #f87171;
+  background: #fef2f2;
+}
+
+.gd-flag-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* -- Flag reason textbox -- */
+.gd-flag-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  width: 160px;
+}
+
+.gd-flag-reason-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  resize: vertical;
+  min-height: 40px;
+  color: #334155;
+  background: #fff;
+  transition: border-color 0.15s ease;
+}
+
+.gd-flag-reason-input:focus {
+  outline: none;
+  border-color: #f87171;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.15);
+}
+
+.gd-flag-reason-input::placeholder {
   color: #94a3b8;
-  background: transparent;
+}
+
+.gd-flag-reason-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.gd-flag-submit-btn {
+  flex: 1;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  background: #ef4444;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.gd-flag-submit-btn:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+.gd-flag-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gd-flag-cancel-btn {
+  flex: 1;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.gd-flag-btn:hover:not(:disabled) {
-  color: #ef4444;
-  border-color: #fca5a5;
-  background: #fef2f2;
+.gd-flag-cancel-btn:hover {
+  background: #e2e8f0;
 }
 
-.gd-flag-btn--flagged {
-  color: #ef4444;
-  border-color: #fca5a5;
-  background: #fef2f2;
-  cursor: default;
+/* -- Flag feedback display (after flagged) -- */
+.gd-flag-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  width: 160px;
 }
 
-.gd-flag-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.gd-flag-feedback-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 4px 8px;
+  word-break: break-word;
+}
+
+.gd-flag-feedback-empty {
+  margin: 0;
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.gd-flag-edit-btn {
+  align-self: flex-start;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gd-flag-edit-btn:hover {
+  color: #0891b2;
+  border-color: #0891b2;
+  background: #ecfeff;
 }
 
 /* ----- Footer ----- */

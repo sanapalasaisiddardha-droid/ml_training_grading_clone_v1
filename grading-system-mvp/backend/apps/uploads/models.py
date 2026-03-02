@@ -54,6 +54,7 @@ class AnswerSheet(models.Model):
     )
     is_flagged = models.BooleanField(default=False)
     flagged_at = models.DateTimeField(null=True, blank=True)
+    flag_reason = models.TextField(blank=True, default='')
 
     class Meta:
         unique_together = ('submission', 'question')
