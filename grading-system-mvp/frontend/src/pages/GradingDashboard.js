@@ -501,31 +501,45 @@ const GradingDashboard = () => {
           />
         )}
 
-        {/* Question Info */}
-        <div className="gd-question-card">
-          <div className="gd-question-header">
-            <span className="gd-question-label">Question {session.question_number}</span>
-            <span className="gd-question-dot">·</span>
-            <span className="gd-question-marks">{session.max_marks} marks</span>
+        {/* Fixed section: question info + progress */}
+        <div className="gd-fixed-section">
+          <div className="gd-question-card">
+            <div className="gd-question-header">
+              <span className="gd-question-label">Question {session.question_number}</span>
+              <span className="gd-question-dot">·</span>
+              <span className="gd-question-marks">{session.max_marks} marks</span>
+            </div>
+            {session.question_image_url ? (
+              <button
+                className="gd-question-preview-btn"
+                onClick={() => setPreviewImage({
+                  url: `http://localhost:8002${session.question_image_url}`,
+                  label: `Question ${session.question_number}`
+                })}
+              >
+                Preview Question
+              </button>
+            ) : (
+              <div className="gd-question-text">
+                {session.question_text || 'No question text provided'}
+              </div>
+            )}
           </div>
-          <div className="gd-question-text">
-            {session.question_text || 'No question text provided'}
+
+          <div className="gd-progress">
+            <div className="gd-progress-bar">
+              <div className="gd-progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+            <div className="gd-progress-label">
+              {allGraded
+                ? '✓ All students graded!'
+                : `${progressPct.toFixed(0)}% · ${gradingProgress.graded} / ${gradingProgress.total} graded`}
+            </div>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="gd-progress">
-          <div className="gd-progress-bar">
-            <div className="gd-progress-fill" style={{ width: `${progressPct}%` }} />
-          </div>
-          <div className="gd-progress-label">
-            {allGraded
-              ? '✓ All students graded!'
-              : `${progressPct.toFixed(0)}% · ${gradingProgress.graded} / ${gradingProgress.total} graded`}
-          </div>
-        </div>
-
-        {/* Student Rows */}
+        {/* Scrollable student rows */}
+        <div className="gd-scroll-area">
         <div className="gd-rows">
           {answers.map((answer, index) => {
             const isGraded = answer.already_graded;
@@ -552,19 +566,27 @@ const GradingDashboard = () => {
                     </button>
                     {flagOpenId === answer.answer_id && !flaggedIds.has(answer.answer_id) && (
                       <div className="gd-flag-reason">
-                        <textarea
-                          className="gd-flag-reason-input"
-                          placeholder="Reason for flagging (optional)"
-                          value={flagReason}
-                          onChange={(e) => setFlagReason(e.target.value)}
-                          rows={2}
-                          autoFocus
-                        />
+                        <div className="gd-flag-options">
+                          {[
+                            'Extra part added',
+                            'Random snippet',
+                            'Blank page',
+                            'Wrong question match',
+                          ].map((option) => (
+                            <button
+                              key={option}
+                              className={`gd-flag-option ${flagReason === option ? 'active' : ''}`}
+                              onClick={() => setFlagReason(prev => prev === option ? '' : option)}
+                            >
+                              {option}
+                            </button>
+                          ))}
+                        </div>
                         <div className="gd-flag-reason-actions">
                           <button
                             className="gd-flag-submit-btn"
                             onClick={() => handleFlagSubmit(answer)}
-                            disabled={flaggingIds.has(answer.answer_id)}
+                            disabled={flaggingIds.has(answer.answer_id) || !flagReason}
                           >
                             {flaggingIds.has(answer.answer_id) ? 'Flagging...' : 'Submit'}
                           </button>
@@ -597,19 +619,27 @@ const GradingDashboard = () => {
                     )}
                     {flagEditId === answer.answer_id && (
                       <div className="gd-flag-reason">
-                        <textarea
-                          className="gd-flag-reason-input"
-                          placeholder="Update feedback"
-                          value={flagEditReason}
-                          onChange={(e) => setFlagEditReason(e.target.value)}
-                          rows={2}
-                          autoFocus
-                        />
+                        <div className="gd-flag-options">
+                          {[
+                            'Extra part added',
+                            'Random snippet',
+                            'Blank page',
+                            'Wrong question match',
+                          ].map((option) => (
+                            <button
+                              key={option}
+                              className={`gd-flag-option ${flagEditReason === option ? 'active' : ''}`}
+                              onClick={() => setFlagEditReason(prev => prev === option ? '' : option)}
+                            >
+                              {option}
+                            </button>
+                          ))}
+                        </div>
                         <div className="gd-flag-reason-actions">
                           <button
                             className="gd-flag-submit-btn"
                             onClick={() => handleFlagReasonUpdate(answer)}
-                            disabled={flaggingIds.has(answer.answer_id)}
+                            disabled={flaggingIds.has(answer.answer_id) || !flagEditReason}
                           >
                             {flaggingIds.has(answer.answer_id) ? 'Saving...' : 'Save'}
                           </button>
@@ -701,7 +731,7 @@ const GradingDashboard = () => {
           })}
         </div>
 
-        {/* Footer: Continue button */}
+        {/* Footer inside scroll area */}
         {allGraded && (
           <div className="gd-footer">
             <button className="gd-continue-btn" onClick={handleNextQuestion}>
@@ -711,12 +741,13 @@ const GradingDashboard = () => {
             </button>
           </div>
         )}
+        </div>{/* end gd-scroll-area */}
 
         {/* Image Preview Modal */}
         {previewImage && (
           <ImagePreview
-            imageUrl={`http://localhost:8002${previewImage.image_url}`}
-            studentCode={previewImage.anonymous_code}
+            imageUrl={previewImage.url || `http://localhost:8002${previewImage.image_url}`}
+            studentCode={previewImage.label || previewImage.anonymous_code}
             onClose={() => setPreviewImage(null)}
           />
         )}

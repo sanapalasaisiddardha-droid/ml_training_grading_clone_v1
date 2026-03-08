@@ -140,6 +140,34 @@ class GradingSessionViewSet(viewsets.ModelViewSet):
 
         return Response(response_data)
 
+    @action(detail=False, methods=['post'])
+    def update_grade(self, request):
+        """
+        Update marks for a single grade from the results page.
+        Expects: { grade_id, marks_awarded }
+        """
+        grade_id = request.data.get('grade_id')
+        marks = request.data.get('marks_awarded')
+
+        if not grade_id or marks is None:
+            return Response({'error': 'grade_id and marks_awarded required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        grade = get_object_or_404(Grade, grade_id=grade_id)
+        max_marks = float(grade.answer_sheet.question.max_marks)
+        marks = float(marks)
+
+        if marks < 0 or marks > max_marks:
+            return Response({'error': f'Marks must be between 0 and {max_marks}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        grade.marks_awarded = marks
+        grade.save(update_fields=['marks_awarded'])
+
+        return Response({
+            'message': 'Grade updated',
+            'grade_id': str(grade.grade_id),
+            'marks_awarded': float(grade.marks_awarded),
+        })
+
     @action(detail=False, methods=['get'])
     def test_results(self, request):
         """
@@ -188,9 +216,14 @@ class GradingSessionViewSet(viewsets.ModelViewSet):
                     'max_total': 0.0
                 }
 
+            answer_sheet = grade.answer_sheet
             results[student_key]['questions'][f'Q{question_num}'] = {
                 'marks': float(grade.marks_awarded),
-                'max_marks': float(max_marks)
+                'max_marks': float(max_marks),
+                'flagged': answer_sheet.is_flagged,
+                'flag_reason': answer_sheet.flag_reason if answer_sheet.is_flagged else '',
+                'grade_id': str(grade.grade_id),
+                'answer_id': str(answer_sheet.answer_id),
             }
             results[student_key]['total'] += float(grade.marks_awarded)
             results[student_key]['max_total'] += float(max_marks)

@@ -20,10 +20,16 @@ class GradingSessionSerializer(serializers.ModelSerializer):
     question_text = serializers.CharField(source='question.question_text', read_only=True)
     max_marks = serializers.DecimalField(source='question.max_marks', max_digits=4, decimal_places=2, read_only=True)
     marking_grid = serializers.JSONField(source='question.marking_grid', read_only=True)
+    question_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = GradingSession
         fields = '__all__'
+
+    def get_question_image_url(self, obj):
+        if obj.question.question_image:
+            return f'/api/tests/question-image/{obj.question.question_id}/'
+        return None
 
 class GradeSubmissionSerializer(serializers.Serializer):
     """Serializer for submitting grades"""

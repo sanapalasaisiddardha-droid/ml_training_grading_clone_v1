@@ -58,6 +58,23 @@ export const gradingAPI = {
     return response.data;
   },
 
+  // Upload question paper for preview (returns page images)
+  uploadQuestionPaper: async (testId, formData) => {
+    const response = await api.post(`/tests/tests/${testId}/upload_question_paper/`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Save question boundaries after teacher marks them
+  saveQuestionBoundaries: async (testId, previewId, boundaries) => {
+    const response = await api.post(`/tests/tests/${testId}/save_question_boundaries/`, {
+      preview_id: previewId,
+      boundaries,
+    });
+    return response.data;
+  },
+
   // Delete a test
   deleteTest: async (testId) => {
     const response = await api.delete(`/tests/tests/${testId}/`);
@@ -86,6 +103,15 @@ export const gradingAPI = {
     return response.data;
   },
 
+  // Update a single grade from results page
+  updateGrade: async (gradeId, marksAwarded) => {
+    const response = await api.post('/grading/sessions/update_grade/', {
+      grade_id: gradeId,
+      marks_awarded: marksAwarded,
+    });
+    return response.data;
+  },
+
   // Get test results
   getTestResults: async (testId) => {
     const response = await api.get(`/grading/sessions/test_results/?test_id=${testId}`);
@@ -104,6 +130,22 @@ export const gradingAPI = {
   // Get all annotations for a session
   getAnnotations: async (sessionId) => {
     const response = await api.get(`/grading/sessions/${sessionId}/get_annotations/`);
+    return response.data;
+  },
+
+  // Step 1: Scan class PDF - detect cover pages and return preview
+  scanClassPdf: async (formData) => {
+    const response = await api.post('/uploads/submissions/scan_class_pdf/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  // Step 2: Process scanned class PDF with teacher-confirmed roll numbers
+  processClassPdf: async (data) => {
+    const response = await api.post('/uploads/submissions/process_class_pdf/', data);
     return response.data;
   },
 

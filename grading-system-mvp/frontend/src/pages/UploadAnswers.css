@@ -650,6 +650,581 @@
 }
 
 /* ============================================
+   Upload Mode Toggle
+   ============================================ */
+.ua-mode-toggle {
+  display: flex;
+  gap: 0;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+
+.ua-mode-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: #64748b;
+  transition: all 0.2s;
+}
+
+.ua-mode-btn:hover {
+  color: #0f172a;
+}
+
+.ua-mode-btn.active {
+  background: white;
+  color: #0891b2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ua-mode-btn svg {
+  font-size: 18px;
+}
+
+/* ============================================
+   Bulk Upload: File Selected State
+   ============================================ */
+.ua-upload-zone.has-file {
+  padding: 20px 24px;
+  cursor: default;
+  border-style: solid;
+  border-color: #0891b2;
+  background: #ecfeff;
+}
+
+.ua-bulk-file-selected {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.ua-bulk-file-icon {
+  font-size: 36px;
+  color: #0891b2;
+  flex-shrink: 0;
+}
+
+.ua-bulk-file-info {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+
+.ua-bulk-file-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ua-bulk-file-size {
+  display: block;
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ============================================
+   Bulk Upload: Pages Input
+   ============================================ */
+.ua-pages-input {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  max-width: 180px;
+}
+
+.ua-pages-input input {
+  width: 60px;
+  text-align: center;
+  padding: 8px 4px;
+  border: 1.5px solid #e2e8f0;
+  border-left: none;
+  border-right: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  font-family: inherit;
+  -moz-appearance: textfield;
+}
+
+.ua-pages-input input::-webkit-outer-spin-button,
+.ua-pages-input input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ua-pages-input input:focus {
+  outline: none;
+  border-color: #0891b2;
+}
+
+.ua-pages-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ua-pages-btn:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.ua-pages-btn:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.ua-pages-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ua-pages-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ua-field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* ============================================
+   Bulk Upload: Student Order
+   ============================================ */
+.ua-bulk-order-hint {
+  margin: 0 0 14px 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.ua-bulk-empty {
+  text-align: center;
+  padding: 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.ua-bulk-empty strong {
+  color: #0891b2;
+}
+
+.ua-bulk-roll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ua-bulk-roll-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+}
+
+.ua-bulk-roll-row:hover {
+  background: #f1f5f9;
+}
+
+.ua-bulk-roll-index {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #475569;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ua-bulk-roll-number {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0891b2;
+  min-width: 70px;
+}
+
+.ua-bulk-roll-name {
+  flex: 1;
+  font-size: 13px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ua-bulk-roll-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ua-bulk-move-btn {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #94a3b8;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.ua-bulk-move-btn:hover:not(:disabled) {
+  color: #0891b2;
+  border-color: #0891b2;
+}
+
+.ua-bulk-move-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.ua-bulk-remove {
+  width: 26px;
+  height: 26px;
+}
+
+/* ============================================
+   Bulk Upload: Results
+   ============================================ */
+.ua-bulk-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.ua-bulk-result-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+}
+
+.ua-bulk-result-row.success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ua-bulk-result-row.failed {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.ua-result-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.ua-result-icon.success {
+  color: #16a34a;
+}
+
+.ua-result-icon.failed {
+  color: #dc2626;
+}
+
+.ua-result-roll {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0891b2;
+  min-width: 70px;
+}
+
+.ua-result-name {
+  flex: 1;
+  font-size: 13px;
+  color: #475569;
+}
+
+.ua-result-status {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ua-result-status.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ua-result-status.failed {
+  background: #fecaca;
+  color: #991b1b;
+}
+
+.ua-badge-success {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+.ua-badge-warn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+/* ============================================
+   Bulk Upload: Sidebar Summary
+   ============================================ */
+.ua-notice-bulk {
+  background: #ecfeff;
+  border-color: #a5f3fc;
+}
+
+.ua-notice-bulk strong {
+  color: #0e7490;
+}
+
+.ua-notice-bulk p {
+  color: #155e75;
+}
+
+.ua-bulk-summary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.ua-bulk-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.ua-bulk-summary-row + .ua-bulk-summary-row {
+  border-top: 1px solid #f1f5f9;
+}
+
+.ua-bulk-summary-row span {
+  color: #64748b;
+}
+
+.ua-bulk-summary-row strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* ============================================
+   Bulk Upload: How It Works
+   ============================================ */
+.ua-bulk-how-it-works ol {
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.8;
+}
+
+.ua-bulk-how-it-works ol li {
+  padding: 2px 0;
+}
+
+.ua-bulk-how-it-works ol li strong {
+  color: #0891b2;
+}
+
+.ua-bulk-how-note {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #64748b;
+  padding: 8px 12px;
+  background: #f0fdfa;
+  border-radius: 6px;
+  border-left: 3px solid #14b8a6;
+}
+
+.ua-result-pages {
+  font-size: 12px;
+  color: #64748b;
+  padding: 2px 8px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.ua-roll-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+
+.ua-roll-textarea:focus {
+  outline: none;
+  border-color: #0891b2;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+}
+
+.ua-roll-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.ua-badge-optional {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+/* ============================================
+   Bulk Upload: Review Step
+   ============================================ */
+.ua-scan-summary-text {
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.6;
+  margin: 0;
+  padding: 0 4px;
+}
+
+.ua-scan-summary-text strong {
+  color: #0891b2;
+}
+
+.ua-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.ua-review-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.ua-review-index {
+  font-size: 13px;
+  font-weight: 700;
+  color: #94a3b8;
+  min-width: 24px;
+  text-align: center;
+}
+
+.ua-review-thumb {
+  flex-shrink: 0;
+  width: 80px;
+  height: 110px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ua-review-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: opacity 0.2s;
+}
+
+.ua-review-thumb img:hover {
+  opacity: 0.8;
+}
+
+.ua-review-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ua-review-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  transition: border-color 0.2s;
+}
+
+.ua-review-input:focus {
+  outline: none;
+  border-color: #0891b2;
+  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.1);
+}
+
+.ua-review-input::placeholder {
+  color: #cbd5e1;
+}
+
+.ua-review-pages {
+  font-size: 12px;
+  color: #64748b;
+  padding: 3px 8px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+.ua-text-success {
+  color: #16a34a !important;
+}
+
+.ua-text-error {
+  color: #dc2626 !important;
+}
+
+/* ============================================
    Responsive
    ============================================ */
 @media (max-width: 960px) {
@@ -694,4 +1269,55 @@
   .ua-topbar-actions {
     gap: 8px;
   }
+}
+
+/* Review row remove button */
+.ua-review-remove {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.ua-review-remove:hover {
+  color: #ef4444;
+  background: #fef2f2;
+}
+
+/* ERP Mapping Section */
+.ua-erp-desc {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0 0 12px 0;
+  line-height: 1.5;
+}
+
+.ua-erp-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ua-erp-browse {
+  width: 100%;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ua-erp-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
 }

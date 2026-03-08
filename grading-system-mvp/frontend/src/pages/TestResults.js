@@ -14,6 +14,8 @@ const TestResults = () => {
   const [loading, setLoading] = useState(true);
   const [results, setResults] = useState(null);
   const [toast, setToast] = useState(null);
+  const [editingCell, setEditingCell] = useState(null); // { studentId, question }
+  const [editValue, setEditValue] = useState('');
 
   useEffect(() => {
     if (testId) {
@@ -78,6 +80,51 @@ const TestResults = () => {
     window.URL.revokeObjectURL(url);
 
     setToast({ message: 'Results exported successfully!', type: 'success' });
+  };
+
+  const handleEditStart = (studentId, question, currentMarks) => {
+    setEditingCell({ studentId, question });
+    setEditValue(String(currentMarks));
+  };
+
+  const handleEditSave = async (studentId, question) => {
+    const student = results.results.find(s => s.student_id === studentId);
+    const qData = student?.questions[question];
+    if (!qData) return;
+
+    const newMarks = parseFloat(editValue);
+    if (isNaN(newMarks) || newMarks < 0 || newMarks > qData.max_marks) {
+      setToast({ message: `Marks must be between 0 and ${qData.max_marks}`, type: 'error' });
+      return;
+    }
+
+    try {
+      await gradingAPI.updateGrade(qData.grade_id, newMarks);
+      // Update local state
+      setResults(prev => {
+        const updated = { ...prev, results: prev.results.map(s => {
+          if (s.student_id !== studentId) return s;
+          const oldMarks = s.questions[question].marks;
+          const diff = newMarks - oldMarks;
+          return {
+            ...s,
+            total: s.total + diff,
+            questions: { ...s.questions, [question]: { ...s.questions[question], marks: newMarks } },
+          };
+        })};
+        return updated;
+      });
+      setEditingCell(null);
+      setToast({ message: 'Grade updated!', type: 'success' });
+    } catch (err) {
+      console.error('Failed to update grade:', err);
+      setToast({ message: 'Failed to update grade.', type: 'error' });
+    }
+  };
+
+  const handleEditKeyDown = (e, studentId, question) => {
+    if (e.key === 'Enter') handleEditSave(studentId, question);
+    if (e.key === 'Escape') setEditingCell(null);
   };
 
   if (loading) {
@@ -220,9 +267,34 @@ const TestResults = () => {
                             <td className="tr-cell-roll">{student.roll_number}</td>
                             {questions.map(q => {
                               const qData = student.questions[q];
+                              const isEditing = editingCell?.studentId === student.student_id && editingCell?.question === q;
                               return (
-                                <td key={q} className="tr-cell-marks">
-                                  {qData ? `${qData.marks}/${qData.max_marks}` : '-'}
+                                <td key={q} className={`tr-cell-marks ${qData?.flagged ? 'tr-cell-flagged' : ''}`}>
+                                  {isEditing ? (
+                                    <input
+                                      className="tr-edit-input"
+                                      type="number"
+                                      step="0.5"
+                                      min="0"
+                                      max={qData.max_marks}
+                                      value={editValue}
+                                      onChange={(e) => setEditValue(e.target.value)}
+                                      onKeyDown={(e) => handleEditKeyDown(e, student.student_id, q)}
+                                      onBlur={() => handleEditSave(student.student_id, q)}
+                                      autoFocus
+                                    />
+                                  ) : (
+                                    <>
+                                      {qData ? qData.marks + '/' + qData.max_marks : '-'}
+                                      {qData?.flagged && (
+                                        <span
+                                          className="tr-flag-icon"
+                                          title={`${qData.flag_reason} — Click to edit marks`}
+                                          onClick={() => handleEditStart(student.student_id, q, qData.marks)}
+                                        >⚑</span>
+                                      )}
+                                    </>
+                                  )}
                                 </td>
                               );
                             })}
@@ -287,6 +359,51 @@ const TestResults = () => {
                   Export to CSV
                 </button>
               </div>
+
+              {/* Flagged Students */}
+              {(() => {
+                const flaggedItems = [];
+                results.results.forEach(student => {
+                  Object.entries(student.questions).forEach(([q, qData]) => {
+                    if (qData.flagged) {
+                      flaggedItems.push({
+                        roll: student.roll_number,
+                        studentId: student.student_id,
+                        question: q,
+                        reason: qData.flag_reason,
+                        marks: qData.marks,
+                        max_marks: qData.max_marks,
+                      });
+                    }
+                  });
+                });
+                if (flaggedItems.length === 0) return null;
+                return (
+                  <div className="tr-flagged-card">
+                    <h3>
+                      <span className="tr-flagged-icon">⚑</span>
+                      Flagged Answers
+                      <span className="tr-flagged-count">{flaggedItems.length}</span>
+                    </h3>
+                    <div className="tr-flagged-list">
+                      {flaggedItems.map((item, i) => (
+                        <div
+                          key={i}
+                          className="tr-flagged-item"
+                          onClick={() => handleEditStart(item.studentId, item.question, item.marks)}
+                        >
+                          <div className="tr-flagged-row-top">
+                            <span className="tr-flagged-roll">{item.roll}</span>
+                            <span className="tr-flagged-q">{item.question}</span>
+                            <span className="tr-flagged-marks">{item.marks}/{item.max_marks}</span>
+                          </div>
+                          <span className="tr-flagged-reason">{item.reason}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
