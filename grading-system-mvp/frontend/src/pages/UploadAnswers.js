@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { gradingAPI } from '../services/api';
 import Toast from '../components/Toast';
 import ImagePreview from '../components/ImagePreview';
@@ -14,7 +14,6 @@ import './UploadAnswers.css';
 
 const UploadAnswers = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -317,7 +316,7 @@ const UploadAnswers = () => {
       <div className="ua-page">
         {/* Top bar */}
         <div className="ua-topbar">
-          <button className="ua-back" onClick={() => navigate('/', { state: location.state })}>
+          <button className="ua-back" onClick={() => navigate('/exam-management')}>
             <HiArrowLeft />
             <span>Back to Tests</span>
           </button>
@@ -330,7 +329,7 @@ const UploadAnswers = () => {
           <div className="ua-topbar-actions">
             {uploadMode === 'individual' && uploadedFiles.length > 0 && (
               <>
-                <button className="ua-btn-outline" onClick={() => navigate('/', { state: location.state })}>
+                <button className="ua-btn-outline" onClick={() => navigate('/exam-management')}>
                   Cancel
                 </button>
                 <button

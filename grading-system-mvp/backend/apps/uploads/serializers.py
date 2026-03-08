@@ -6,7 +6,7 @@ class AnswerSheetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AnswerSheet
-        exclude = ('image_data',)
+        exclude = ('image_data', 'full_page_image')
 
 class SubmissionSerializer(serializers.ModelSerializer):
     answers = AnswerSheetSerializer(many=True, read_only=True)

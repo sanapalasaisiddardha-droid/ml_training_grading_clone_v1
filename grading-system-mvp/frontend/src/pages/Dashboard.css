@@ -1,0 +1,310 @@
+/* ============================================
+   Dashboard Page — Matches Reference UI
+   ============================================ */
+
+.db-page {
+  padding: 20px 32px 40px;
+}
+
+.db-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  font-size: 15px;
+  color: #64748b;
+}
+
+/* Breadcrumb */
+.db-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.db-breadcrumb-sep {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.db-breadcrumb-active {
+  color: #4338ca;
+  font-weight: 500;
+}
+
+/* Title */
+.db-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0 0 24px;
+}
+
+/* ============================================
+   Summary Cards — 5 in a row
+   ============================================ */
+.db-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.db-card {
+  background: white;
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #e8ecf1;
+}
+
+.db-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.db-card-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Icon color variants matching reference */
+.db-icon-total {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.db-icon-upcoming {
+  background: #fef9c3;
+  color: #ca8a04;
+}
+
+.db-icon-pending {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.db-icon-published {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.db-icon-practice {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.db-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.db-card-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.db-card-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1e1b4b;
+  line-height: 1.1;
+}
+
+/* ============================================
+   Tables Section — Side by Side
+   ============================================ */
+.db-tables {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.db-table-card {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e8ecf1;
+  overflow: hidden;
+}
+
+.db-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+}
+
+.db-table-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e1b4b;
+  margin: 0;
+}
+
+.db-view-all {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4338ca;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.db-view-all:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
+/* Table */
+.db-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.db-table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-align: left;
+  padding: 10px 16px;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fafbfc;
+  white-space: nowrap;
+}
+
+.db-table tbody tr {
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.db-table tbody tr:hover {
+  background: #f8f7ff;
+}
+
+.db-table tbody td {
+  padding: 11px 16px;
+  font-size: 13px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+}
+
+.db-cell-name {
+  font-weight: 600;
+  color: #1e1b4b;
+}
+
+/* Status badge */
+.db-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.db-status-scheduled {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.db-status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.db-status-submitted {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.db-status-approved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.db-status-published {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+/* Empty state */
+.db-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.db-empty-row {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* Action button */
+.db-action-btn {
+  padding: 4px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4338ca;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.db-action-btn:hover {
+  background: #4338ca;
+  color: white;
+  border-color: #4338ca;
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 1200px) {
+  .db-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .db-tables {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .db-page {
+    padding: 16px;
+  }
+
+  .db-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .db-cards {
+    grid-template-columns: 1fr;
+  }
+}

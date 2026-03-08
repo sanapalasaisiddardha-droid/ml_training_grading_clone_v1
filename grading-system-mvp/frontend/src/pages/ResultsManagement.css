@@ -1,0 +1,480 @@
+/* ============================================
+   Results Management — Card-based UI
+   ============================================ */
+
+.rm-page {
+  padding: 24px 32px 40px;
+}
+
+.rm-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  gap: 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.rm-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #b91c1c;
+  border-radius: 50%;
+  animation: rm-spin 0.6s linear infinite;
+}
+
+@keyframes rm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Title */
+.rm-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0 0 20px;
+}
+
+/* ============================================
+   Filter Bar
+   ============================================ */
+.rm-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e8ecf1;
+}
+
+.rm-filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rm-filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Status Toggle */
+.rm-status-toggle {
+  display: flex;
+  gap: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.rm-status-btn {
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  background: white;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.rm-status-btn:first-child {
+  border-right: 1px solid #e2e8f0;
+}
+
+.rm-status-btn:hover {
+  background: #f8fafc;
+}
+
+.rm-status-btn.active {
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 600;
+}
+
+.rm-status-btn.active.completed {
+  background: #b91c1c;
+  color: white;
+}
+
+/* Select */
+.rm-select {
+  padding: 7px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #334155;
+  background: white;
+  cursor: pointer;
+  outline: none;
+  min-width: 140px;
+}
+
+.rm-select:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+}
+
+/* Date Range */
+.rm-date-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rm-date-input {
+  padding: 7px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #334155;
+  background: white;
+  outline: none;
+  width: 140px;
+}
+
+.rm-date-input:focus {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+}
+
+.rm-date-sep {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+/* Clear Filters */
+.rm-clear-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin-bottom: 16px;
+  background: none;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.rm-clear-filters:hover {
+  text-decoration: underline;
+}
+
+/* ============================================
+   Empty State
+   ============================================ */
+.rm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  text-align: center;
+}
+
+.rm-empty-icon {
+  font-size: 48px;
+  color: #cbd5e1;
+  margin-bottom: 16px;
+}
+
+.rm-empty h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #334155;
+  margin: 0 0 6px;
+}
+
+.rm-empty p {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* ============================================
+   Cards Grid
+   ============================================ */
+.rm-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+/* ============================================
+   Test Card
+   ============================================ */
+.rm-test-card {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e8ecf1;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow 0.15s;
+}
+
+.rm-test-card:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Card Top */
+.rm-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rm-card-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.rm-card-badges {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rm-badge {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.rm-badge-type {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.rm-badge-upcoming {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.rm-badge-completed {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Card Meta */
+.rm-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.rm-card-id {
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.rm-card-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Card Stats */
+.rm-card-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #64748b;
+  padding: 8px 0;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.rm-card-stats span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rm-card-stats strong {
+  color: #1e1b4b;
+  font-weight: 700;
+}
+
+.rm-card-stats svg {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+/* Subject line */
+.rm-card-subject {
+  font-size: 12px;
+  color: #64748b;
+  padding: 4px 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+}
+
+/* Card Actions */
+.rm-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.rm-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: white;
+}
+
+.rm-action-view {
+  color: #059669;
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.rm-action-view:hover {
+  background: #059669;
+  color: white;
+  border-color: #059669;
+}
+
+.rm-action-marks {
+  color: #d97706;
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.rm-action-marks:hover {
+  background: #d97706;
+  color: white;
+  border-color: #d97706;
+}
+
+.rm-action-report {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.rm-action-report:hover {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}
+
+/* ============================================
+   Pagination
+   ============================================ */
+.rm-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.rm-page-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.rm-page-btn:hover:not(:disabled) {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.rm-page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.rm-page-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rm-page-num:hover {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.rm-page-num.active {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 1024px) {
+  .rm-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rm-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 768px) {
+  .rm-page {
+    padding: 16px;
+  }
+
+  .rm-date-range {
+    flex-direction: column;
+  }
+
+  .rm-card-stats {
+    flex-wrap: wrap;
+  }
+}

@@ -5,8 +5,8 @@ import Toast from '../components/Toast';
 import useFileUpload from '../hooks/useFileUpload';
 import {
   HiArrowLeft, HiUpload, HiDocumentText, HiX, HiCheckCircle,
-  HiInformationCircle, HiCloudUpload, HiClipboardCheck, HiBookOpen,
-  HiAcademicCap, HiCalendar, HiPencil, HiCollection, HiExclamationCircle
+  HiInformationCircle, HiCloudUpload, HiClipboardCheck,
+  HiAcademicCap, HiCollection, HiExclamationCircle
 } from 'react-icons/hi';
 import ImagePreview from '../components/ImagePreview';
 import './CreateTest.css';
@@ -65,8 +65,12 @@ const CreateTest = () => {
     test_name: '',
     subject: '',
     grade: '',
+    section: '',
     total_questions: 5,
-    test_date: new Date().toISOString().split('T')[0],
+    test_date: new Date().toISOString().split('T')[0] + 'T' + new Date().toTimeString().slice(0, 5),
+    exam_type: '',
+    total_marks: '',
+    description: '',
   });
   const [questions, setQuestions] = useState([
     { question_number: 1, question_text: '', max_marks: 2, marking_grid: [0, 0.5, 1, 1.5, 2] },
@@ -231,32 +235,35 @@ const CreateTest = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      // If test already created (we're in QP marking step), just go to step 2
+      // If test already created, go to step 3
       if (createdTest) {
-        if (qpStep === 'mark') {
-          // Save boundaries first if they're complete
-          const numNeeded = questions.length - 1;
-          if (qpBoundaries.length === numNeeded) {
-            await handleQpSaveBoundaries(createdTest.test_id);
-          }
-        }
-        setStep(2);
+        setStep(3);
         setLoading(false);
         return;
       }
 
-      if (!testData.test_name || !testData.subject || !testData.grade) {
+      if (!testData.test_name || !testData.grade || !testData.subject) {
         setError('Please fill in all required fields');
         setLoading(false);
         return;
       }
 
-      const createdTestData = await gradingAPI.createTest(testData);
+      // Build data for API — combine grade + section
+      const apiData = {
+        test_name: testData.test_name,
+        subject: testData.subject,
+        grade: testData.section ? `${testData.grade} - ${testData.section}` : testData.grade,
+        total_questions: testData.total_questions,
+        test_date: testData.test_date ? testData.test_date.split('T')[0] : new Date().toISOString().split('T')[0],
+        exam_type: testData.exam_type,
+      };
+
+      const createdTestData = await gradingAPI.createTest(apiData);
       for (const question of questions) {
         await gradingAPI.createQuestion({
           test: createdTestData.test_id,
@@ -265,16 +272,8 @@ const CreateTest = () => {
       }
 
       setCreatedTest(createdTestData);
-
-      // If question paper is provided, upload and go to boundary marking
-      if (questionPaperFile && qpStep === 'upload') {
-        setToast({ message: 'Test created! Now mark question boundaries on the paper.', type: 'success' });
-        await handleQpUpload(createdTestData.test_id);
-        // Stay on step 1 — the QP card will show the marking UI
-      } else {
-        setToast({ message: 'Test created successfully! Now upload answer sheets.', type: 'success' });
-        setStep(2);
-      }
+      setToast({ message: 'Test created successfully!', type: 'success' });
+      setStep(3);
     } catch (err) {
       console.error('Failed to create test:', err);
       setError(err.response?.data?.message || 'Failed to create test. Please try again.');
@@ -313,7 +312,7 @@ const CreateTest = () => {
           message: `Successfully uploaded ${successCount} answer sheet(s)!${failedCount > 0 ? ` (${failedCount} failed)` : ''}`,
           type: 'success'
         });
-        setTimeout(() => { navigate('/'); }, 2000);
+        setTimeout(() => { navigate('/exam-management'); }, 2000);
       }
     } catch (err) {
       console.error('Failed to upload answers:', err);
@@ -421,7 +420,7 @@ const CreateTest = () => {
         type: result.failed > 0 ? 'info' : 'success'
       });
       if (result.failed === 0) {
-        setTimeout(() => { navigate('/'); }, 2000);
+        setTimeout(() => { navigate('/exam-management'); }, 2000);
       }
     } catch (err) {
       console.error('Process failed:', err);
@@ -441,10 +440,8 @@ const CreateTest = () => {
   };
 
   const handleSkipUpload = () => {
-    navigate('/', { state: location.state });
+    navigate('/exam-management', { state: location.state });
   };
-
-  const totalMarks = questions.reduce((sum, q) => sum + (q.max_marks || 0), 0);
 
   return (
     <>
@@ -459,424 +456,442 @@ const CreateTest = () => {
       <div className="ct-page">
         {/* Top bar */}
         <div className="ct-topbar">
-          <button className="ct-back" onClick={() => step === 1 ? navigate('/', { state: location.state }) : setStep(1)}>
-            <HiArrowLeft />
-            <span>{step === 1 ? 'Back' : 'Back to Details'}</span>
-          </button>
-
-          <div className="ct-stepper">
-            <div className={`ct-step ${step >= 1 ? 'active' : ''} ${step > 1 ? 'done' : ''}`}>
-              <div className="ct-step-dot">{step > 1 ? <HiCheckCircle /> : '1'}</div>
-              <span>Test Details</span>
-            </div>
-            <div className="ct-step-line" />
-            <div className={`ct-step ${step >= 2 ? 'active' : ''}`}>
-              <div className="ct-step-dot">2</div>
-              <span>Upload Sheets</span>
-            </div>
+          <div className="ct-topbar-left">
+            <button className="ct-back" onClick={() => step === 1 ? navigate('/exam-management', { state: location.state }) : setStep(step - 1)}>
+              <HiArrowLeft />
+              <span>Back</span>
+            </button>
           </div>
 
+          <h2 className="ct-page-title">Schedule New Exam</h2>
+
           <div className="ct-topbar-actions">
+            {step > 1 && (
+              <button className="ct-btn-outline" onClick={() => setStep(step - 1)}>
+                <span>&larr;</span> Previous
+              </button>
+            )}
+            {step === 1 && (
+              <button className="ct-btn-primary ct-btn-next" onClick={() => {
+                if (!testData.test_name || !testData.exam_type) {
+                  setError('Please fill in Exam Name and Exam Type');
+                  return;
+                }
+                setError('');
+                setStep(2);
+              }}>
+                Next <span>&rarr;</span>
+              </button>
+            )}
             {step === 2 && (
+              <button className="ct-btn-primary ct-btn-next" disabled={loading} onClick={handleSubmit}>
+                {loading ? 'Creating...' : 'Next'} <span>&rarr;</span>
+              </button>
+            )}
+            {step === 3 && (
               <>
-                {uploadMode === 'individual' && (
-                  <>
-                    <button className="ct-btn-outline" onClick={handleSkipUpload}>Skip</button>
-                    {uploadedFiles.length > 0 && (
-                      <button
-                        className="ct-btn-primary"
-                        onClick={handleUploadAnswers}
-                        disabled={uploadLoading}
-                      >
-                        <HiUpload />
-                        {uploadLoading ? 'Uploading...' : `Upload (${uploadedFiles.length})`}
-                      </button>
-                    )}
-                  </>
+                {uploadMode === 'individual' && uploadedFiles.length > 0 && (
+                  <button
+                    className="ct-btn-primary"
+                    onClick={handleUploadAnswers}
+                    disabled={uploadLoading}
+                  >
+                    <HiUpload />
+                    {uploadLoading ? 'Uploading...' : `Upload (${uploadedFiles.length})`}
+                  </button>
                 )}
-                {uploadMode === 'bulk' && bulkStep === 'upload' && (
-                  <>
-                    <button className="ct-btn-outline" onClick={handleSkipUpload}>Skip</button>
-                    {classPdfFiles.length > 0 && (
-                      <button
-                        className="ct-btn-primary"
-                        onClick={handleBulkScan}
-                        disabled={uploadLoading}
-                      >
-                        <HiUpload />
-                        {uploadLoading ? 'Scanning...' : 'Scan PDF'}
-                      </button>
-                    )}
-                  </>
+                {uploadMode === 'bulk' && bulkStep === 'upload' && classPdfFiles.length > 0 && (
+                  <button
+                    className="ct-btn-primary"
+                    onClick={handleBulkScan}
+                    disabled={uploadLoading}
+                  >
+                    <HiUpload />
+                    {uploadLoading ? 'Scanning...' : 'Scan PDF'}
+                  </button>
                 )}
                 {uploadMode === 'bulk' && bulkStep === 'review' && (
-                  <>
-                    <button className="ct-btn-outline" onClick={() => { setBulkStep('upload'); setScanData(null); setScanStudents([]); }}>
-                      Back
-                    </button>
-                    <button
-                      className="ct-btn-primary"
-                      onClick={handleBulkProcess}
-                      disabled={uploadLoading}
-                    >
-                      <HiUpload />
-                      {uploadLoading ? 'Processing...' : `Process ${scanStudents.length} Students`}
-                    </button>
-                  </>
+                  <button
+                    className="ct-btn-primary"
+                    onClick={handleBulkProcess}
+                    disabled={uploadLoading}
+                  >
+                    <HiUpload />
+                    {uploadLoading ? 'Processing...' : `Process ${scanStudents.length} Students`}
+                  </button>
                 )}
                 {uploadMode === 'bulk' && bulkStep === 'done' && (
-                  <button className="ct-btn-primary" onClick={() => navigate('/')}>
+                  <button className="ct-btn-primary" onClick={() => navigate('/exam-management')}>
                     Done
                   </button>
                 )}
+                <button className="ct-btn-outline" onClick={handleSkipUpload}>Skip</button>
               </>
             )}
           </div>
         </div>
 
+        {/* Stepper — below topbar */}
+        <div className="ct-stepper-bar">
+          <div className="ct-stepper">
+            <div className={`ct-step ${step >= 1 ? 'active' : ''} ${step > 1 ? 'done' : ''}`}>
+              <div className="ct-step-dot">{step > 1 ? <HiCheckCircle /> : '1'}</div>
+              <span>Basic Info</span>
+            </div>
+            <div className={`ct-step-line ${step > 1 ? 'done' : ''}`} />
+            <div className={`ct-step ${step >= 2 ? 'active' : ''} ${step > 2 ? 'done' : ''}`}>
+              <div className="ct-step-dot">{step > 2 ? <HiCheckCircle /> : '2'}</div>
+              <span>Grade & Section</span>
+            </div>
+            <div className={`ct-step-line ${step > 2 ? 'done' : ''}`} />
+            <div className={`ct-step ${step >= 3 ? 'active' : ''}`}>
+              <div className="ct-step-dot">3</div>
+              <span>Practice Material</span>
+            </div>
+          </div>
+        </div>
+
         {step === 1 ? (
+          /* ===== STEP 1: Basic Info ===== */
           <div className="ct-content">
-            <div className="ct-content-grid">
-              {/* Left column: Form */}
-              <div className="ct-form-col">
-                <form onSubmit={handleSubmit}>
-                  {error && (
-                    <div className="ct-error">
-                      <HiInformationCircle />
-                      <span>{error}</span>
-                    </div>
-                  )}
+            <div className="ct-form-centered">
+              {error && (
+                <div className="ct-error">
+                  <HiInformationCircle />
+                  <span>{error}</span>
+                </div>
+              )}
 
-                  <div className="ct-card">
-                    <div className="ct-card-header">
-                      <HiPencil className="ct-card-icon" />
-                      <h2>Test Information</h2>
-                    </div>
-
-                    <div className="ct-field">
-                      <label>Test Name <span className="ct-required">*</span></label>
-                      <input
-                        type="text"
-                        name="test_name"
-                        value={testData.test_name}
-                        onChange={handleTestChange}
-                        placeholder="e.g., Weekly Math Test #1"
-                        required
-                      />
-                    </div>
-
-                    <div className="ct-field">
-                      <label>Subject <span className="ct-required">*</span></label>
-                      <input
-                        type="text"
-                        name="subject"
-                        value={testData.subject}
-                        onChange={handleTestChange}
-                        placeholder="e.g., Mathematics, Science, English"
-                        required
-                      />
-                    </div>
-
-                    <div className="ct-field-row">
-                      <div className="ct-field">
-                        <label>Grade / Class <span className="ct-required">*</span></label>
-                        <input
-                          type="text"
-                          name="grade"
-                          value={testData.grade}
-                          onChange={handleTestChange}
-                          placeholder="e.g., 10-A"
-                          required
-                        />
-                      </div>
-                      <div className="ct-field">
-                        <label>Test Date</label>
-                        <input
-                          type="date"
-                          name="test_date"
-                          value={testData.test_date}
-                          onChange={handleTestChange}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="ct-field">
-                      <label>Total Questions</label>
-                      <input
-                        type="number"
-                        name="total_questions"
-                        value={testData.total_questions}
-                        onChange={handleTestChange}
-                        min="1"
-                        max="20"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Question Paper Upload & Boundary Marking */}
-                  <div className="ct-card">
-                    <div className="ct-card-header">
-                      <HiDocumentText className="ct-card-icon" />
-                      <h2>Question Paper</h2>
-                      {qpStep === 'done' && <span className="ct-card-badge ct-badge-success">Boundaries Saved</span>}
-                      {qpStep === 'mark' && <span className="ct-card-badge">Mark Boundaries</span>}
-                      {qpStep === 'upload' && questionPaperFile && <span className="ct-card-badge ct-badge-success">Selected</span>}
-                    </div>
-
-                    {qpStep === 'upload' && (
-                      <>
-                        <p className="ct-qp-desc">
-                          Upload the question paper (PDF/image). You'll mark where each question starts and ends, and those images will be shown during grading.
-                        </p>
-                        <div className="ct-qp-upload">
-                          {questionPaperFile ? (
-                            <div className="ct-qp-file-row">
-                              <HiDocumentText className="ct-file-icon" />
-                              <div className="ct-file-info">
-                                <span className="ct-file-name">{questionPaperFile.name}</span>
-                                <span className="ct-file-meta">{(questionPaperFile.size / (1024 * 1024)).toFixed(1)} MB</span>
-                              </div>
-                              <button className="ct-file-remove" onClick={() => setQuestionPaperFile(null)} title="Remove">
-                                <HiX />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="ct-btn-outline ct-qp-browse"
-                              onClick={() => document.getElementById('qp-file-input').click()}
-                            >
-                              <HiUpload /> Upload Question Paper
-                            </button>
-                          )}
-                          <input
-                            id="qp-file-input"
-                            type="file"
-                            accept="application/pdf,.pdf,image/*"
-                            onChange={(e) => {
-                              if (e.target.files[0]) {
-                                setQuestionPaperFile(e.target.files[0]);
-                                setQpPreview(null);
-                                setQpBoundaries([]);
-                                setQpStep('upload');
-                              }
-                              e.target.value = '';
-                            }}
-                            style={{ display: 'none' }}
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    {qpStep === 'mark' && qpPreview && (
-                      <>
-                        <div className="ct-qp-instructions">
-                          <HiInformationCircle />
-                          <span>
-                            Click on the image to place <strong>{questions.length - 1}</strong> boundary line{questions.length - 1 !== 1 ? 's' : ''} between {questions.length} questions.
-                            Drag lines to adjust. Right-click or use the X to remove.
-                          </span>
-                        </div>
-                        <div className="ct-qp-boundary-status">
-                          {qpBoundaries.length} / {questions.length - 1} boundaries placed
-                          {qpBoundaries.length === questions.length - 1 && (
-                            <span className="ct-qp-ready"> — Ready to save!</span>
-                          )}
-                        </div>
-                        <div
-                          className="ct-qp-scroll"
-                          ref={qpContainerRef}
-                          onClick={handleQpImageClick}
-                        >
-                          <div className="ct-qp-inner">
-                            {qpPreview.page_urls.map((url, i) => (
-                              <img
-                                key={i}
-                                src={`http://localhost:8002${url}`}
-                                alt={`Page ${i + 1}`}
-                                className="ct-qp-page-img"
-                                draggable={false}
-                              />
-                            ))}
-                            {/* Boundary lines */}
-                            {qpBoundaries.map((fraction, i) => (
-                              <div
-                                key={i}
-                                className="ct-qp-boundary-line"
-                                style={{ top: `${fraction * 100}%` }}
-                                onMouseDown={(e) => handleQpBoundaryMouseDown(e, i)}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <span className="ct-qp-boundary-label">Q{i + 1} / Q{i + 2}</span>
-                                <button
-                                  className="ct-qp-boundary-remove"
-                                  onClick={(e) => { e.stopPropagation(); handleQpRemoveBoundary(i); }}
-                                  title="Remove boundary"
-                                >
-                                  <HiX />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="ct-qp-actions">
-                          <button
-                            type="button"
-                            className="ct-btn-outline"
-                            onClick={() => setQpBoundaries([])}
-                          >
-                            Clear All
-                          </button>
-                          <button
-                            type="button"
-                            className="ct-btn-primary"
-                            disabled={qpLoading || qpBoundaries.length !== questions.length - 1}
-                            onClick={async () => {
-                              const success = await handleQpSaveBoundaries(createdTest.test_id);
-                              if (success) {
-                                setStep(2);
-                              }
-                            }}
-                          >
-                            {qpLoading ? 'Saving...' : 'Save Boundaries & Continue'}
-                          </button>
-                        </div>
-                      </>
-                    )}
-
-                    {qpStep === 'done' && (
-                      <div className="ct-qp-done">
-                        <HiCheckCircle className="ct-qp-done-icon" />
-                        <p>Question boundaries saved! {questions.length} question images will appear during grading.</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="ct-card">
-                    <div className="ct-card-header">
-                      <HiClipboardCheck className="ct-card-icon" />
-                      <h2>Questions</h2>
-                      <span className="ct-card-badge">{questions.length} total</span>
-                    </div>
-
-                    <div className="ct-questions">
-                      {questions.map((question, index) => (
-                        <div key={index} className="ct-question">
-                          <div className="ct-question-header">
-                            <span className="ct-question-num">Q{question.question_number}</span>
-                            <span className="ct-question-marks">{question.max_marks} marks</span>
-                          </div>
-
-                          <div className="ct-field">
-                            <label>Question Text</label>
-                            <textarea
-                              value={question.question_text}
-                              onChange={(e) => handleQuestionChange(index, 'question_text', e.target.value)}
-                              placeholder="Enter the question (e.g., Solve for x: 2x + 5 = 15)"
-                              rows="3"
-                            />
-                          </div>
-
-                          <div className="ct-field-row">
-                            <div className="ct-field">
-                              <label>Max Marks</label>
-                              <input
-                                type="number"
-                                step="0.5"
-                                value={question.max_marks}
-                                onChange={(e) => handleQuestionChange(index, 'max_marks', e.target.value)}
-                                min="0.5"
-                                max="20"
-                              />
-                            </div>
-                            <div className="ct-field ct-field-grow">
-                              <label>Marking Grid</label>
-                              <div className="ct-marks-grid">
-                                {question.marking_grid.map((mark, i) => (
-                                  <span key={i} className="ct-mark-chip">{mark}</span>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                </form>
-              </div>
-
-              {/* Right column: Preview */}
-              <div className="ct-preview-col">
-                <div className="ct-preview-card ct-sticky">
-                  <h3>Test Preview</h3>
-                  <div className="ct-preview-item">
-                    <HiPencil />
-                    <div>
-                      <span className="ct-preview-label">Name</span>
-                      <span className="ct-preview-value">{testData.test_name || '—'}</span>
-                    </div>
-                  </div>
-                  <div className="ct-preview-item">
-                    <HiBookOpen />
-                    <div>
-                      <span className="ct-preview-label">Subject</span>
-                      <span className="ct-preview-value">{testData.subject || '—'}</span>
-                    </div>
-                  </div>
-                  <div className="ct-preview-item">
-                    <HiAcademicCap />
-                    <div>
-                      <span className="ct-preview-label">Grade / Class</span>
-                      <span className="ct-preview-value">{testData.grade || '—'}</span>
-                    </div>
-                  </div>
-                  <div className="ct-preview-item">
-                    <HiCalendar />
-                    <div>
-                      <span className="ct-preview-label">Date</span>
-                      <span className="ct-preview-value">{testData.test_date || '—'}</span>
-                    </div>
-                  </div>
-                  <div className="ct-preview-divider" />
-                  <div className="ct-preview-stats">
-                    <div className="ct-stat">
-                      <span className="ct-stat-num">{questions.length}</span>
-                      <span className="ct-stat-label">Questions</span>
-                    </div>
-                    <div className="ct-stat">
-                      <span className="ct-stat-num">{totalMarks}</span>
-                      <span className="ct-stat-label">Total Marks</span>
-                    </div>
-                  </div>
-                  <div className="ct-preview-divider" />
-                  <div className="ct-preview-actions">
-                    <button type="button" className="ct-btn-outline ct-btn-full" onClick={() => navigate('/', { state: location.state })}>
-                      Cancel
-                    </button>
-                    <button type="button" className="ct-btn-primary ct-btn-full" disabled={loading || qpLoading} onClick={handleSubmit}>
-                      {loading || qpLoading ? 'Processing...' : createdTest ? 'Continue to Upload' : 'Create Test & Continue'}
-                    </button>
-                  </div>
+              <div className="ct-field-row">
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Exam Name</label>
+                  <input
+                    type="text"
+                    name="test_name"
+                    value={testData.test_name}
+                    onChange={handleTestChange}
+                    placeholder="Enter exam name"
+                    required
+                  />
+                </div>
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Exam Type</label>
+                  <select name="exam_type" value={testData.exam_type} onChange={handleTestChange} required>
+                    <option value="">Select exam type</option>
+                    <option value="Rigour Weekly Test">Rigour Weekly Test</option>
+                    <option value="Chapter Test">Chapter Test</option>
+                    <option value="Periodic Test">Periodic Test</option>
+                    <option value="Endline Assessment">Endline Assessment</option>
+                    <option value="Baseline Assessment">Baseline Assessment</option>
+                    <option value="Competitive Exam">Competitive Exam</option>
+                    <option value="Activity Test">Activity Test</option>
+                    <option value="Summative Assessment">Summative Assessment</option>
+                    <option value="Unit Test">Unit Test</option>
+                    <option value="Weekly Test-MCQs">Weekly Test-MCQs</option>
+                    <option value="Normal Test">Normal Test</option>
+                  </select>
                 </div>
               </div>
+
+              <div className="ct-field-row">
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Exam Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    name="test_date"
+                    value={testData.test_date}
+                    onChange={handleTestChange}
+                    required
+                  />
+                </div>
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Total Marks</label>
+                  <input
+                    type="number"
+                    name="total_marks"
+                    value={testData.total_marks}
+                    onChange={handleTestChange}
+                    placeholder="Enter total marks"
+                    min="1"
+                  />
+                </div>
+              </div>
+
+              <div className="ct-field">
+                <label>Description</label>
+                <textarea
+                  name="description"
+                  value={testData.description}
+                  onChange={handleTestChange}
+                  placeholder="Enter exam description (optional)"
+                  rows="3"
+                />
+              </div>
+
+            </div>
+          </div>
+        ) : step === 2 ? (
+          /* ===== STEP 2: Grade & Section ===== */
+          <div className="ct-content">
+            <div className="ct-form-centered">
+              <div className="ct-field-row">
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Select Grade</label>
+                  <select name="grade" value={testData.grade} onChange={handleTestChange} required>
+                    <option value="">Select grade</option>
+                    <option value="Grade 1">Grade 1</option>
+                    <option value="Grade 2">Grade 2</option>
+                    <option value="Grade 3">Grade 3</option>
+                    <option value="Grade 4">Grade 4</option>
+                    <option value="Grade 5">Grade 5</option>
+                    <option value="Grade 6">Grade 6</option>
+                    <option value="Grade 7">Grade 7</option>
+                    <option value="Grade 8">Grade 8</option>
+                    <option value="Grade 9">Grade 9</option>
+                    <option value="Grade 10">Grade 10</option>
+                  </select>
+                </div>
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Select Subject</label>
+                  <select name="subject" value={testData.subject} onChange={handleTestChange} required>
+                    <option value="">Select subject</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Science">Science</option>
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Social Science">Social Science</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Chemistry">Chemistry</option>
+                    <option value="Biology">Biology</option>
+                    <option value="Sanskrit">Sanskrit</option>
+                    <option value="EVS">EVS</option>
+                    <option value="General Knowledge">General Knowledge</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="ct-field-row">
+                <div className="ct-field">
+                  <label><span className="ct-required">*</span> Select Sections</label>
+                  <select name="section" value={testData.section} onChange={handleTestChange} required>
+                    <option value="">Select sections</option>
+                    <option value="A">Section A</option>
+                    <option value="B">Section B</option>
+                    <option value="C">Section C</option>
+                  </select>
+                </div>
+                <div className="ct-field">
+                  <label>Total Questions</label>
+                  <input
+                    type="number"
+                    name="total_questions"
+                    value={testData.total_questions}
+                    onChange={handleTestChange}
+                    min="1"
+                    max="20"
+                  />
+                </div>
+              </div>
+
+              {/* Questions config */}
+              <div className="ct-card">
+                <div className="ct-card-header">
+                  <HiClipboardCheck className="ct-card-icon" />
+                  <h2>Questions</h2>
+                  <span className="ct-card-badge">{questions.length} total</span>
+                </div>
+
+                <div className="ct-questions">
+                  {questions.map((question, index) => (
+                    <div key={index} className="ct-question">
+                      <div className="ct-question-header">
+                        <span className="ct-question-num">Q{question.question_number}</span>
+                        <span className="ct-question-marks">{question.max_marks} marks</span>
+                      </div>
+                      <div className="ct-field-row">
+                        <div className="ct-field">
+                          <label>Max Marks</label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={question.max_marks}
+                            onChange={(e) => handleQuestionChange(index, 'max_marks', e.target.value)}
+                            min="0.5"
+                            max="20"
+                          />
+                        </div>
+                        <div className="ct-field ct-field-grow">
+                          <label>Marking Grid</label>
+                          <div className="ct-marks-grid">
+                            {question.marking_grid.map((mark, i) => (
+                              <span key={i} className="ct-mark-chip">{mark}</span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
             </div>
           </div>
         ) : (
           <div className="ct-content">
-            {/* Created test summary */}
-            {createdTest && (
-              <div className="ct-created-summary">
-                <HiCheckCircle className="ct-created-icon" />
-                <div>
-                  <strong>{createdTest.test_name}</strong>
-                  <span>{createdTest.subject} — {createdTest.grade}</span>
+            <div className="ct-form-centered">
+              {/* Question Paper Upload & Boundary Marking */}
+              <div className="ct-card">
+                <div className="ct-card-header">
+                  <HiDocumentText className="ct-card-icon" />
+                  <h2>Question Paper</h2>
+                  {qpStep === 'done' && <span className="ct-card-badge ct-badge-success">Boundaries Saved</span>}
+                  {qpStep === 'mark' && <span className="ct-card-badge">Mark Boundaries</span>}
+                  {qpStep === 'upload' && questionPaperFile && <span className="ct-card-badge ct-badge-success">Selected</span>}
                 </div>
-              </div>
-            )}
 
-            {/* Upload Mode Toggle */}
-            <div className="ct-mode-toggle">
+                {qpStep === 'upload' && (
+                  <>
+                    <p className="ct-qp-desc">
+                      Upload the question paper (PDF/image). You'll mark where each question starts and ends, and those images will be shown during grading.
+                    </p>
+                    <div className="ct-qp-upload">
+                      {questionPaperFile ? (
+                        <div className="ct-qp-file-row">
+                          <HiDocumentText className="ct-file-icon" />
+                          <div className="ct-file-info">
+                            <span className="ct-file-name">{questionPaperFile.name}</span>
+                            <span className="ct-file-meta">{(questionPaperFile.size / (1024 * 1024)).toFixed(1)} MB</span>
+                          </div>
+                          <button className="ct-file-remove" onClick={() => setQuestionPaperFile(null)} title="Remove">
+                            <HiX />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ct-btn-outline ct-qp-browse"
+                          onClick={() => document.getElementById('qp-file-input').click()}
+                        >
+                          <HiUpload /> Upload Question Paper
+                        </button>
+                      )}
+                      <input
+                        id="qp-file-input"
+                        type="file"
+                        accept="application/pdf,.pdf,image/*"
+                        onChange={(e) => {
+                          if (e.target.files[0]) {
+                            setQuestionPaperFile(e.target.files[0]);
+                            setQpPreview(null);
+                            setQpBoundaries([]);
+                            setQpStep('upload');
+                          }
+                          e.target.value = '';
+                        }}
+                        style={{ display: 'none' }}
+                      />
+                      {questionPaperFile && !qpLoading && (
+                        <button
+                          type="button"
+                          className="ct-btn-primary"
+                          onClick={() => handleQpUpload(createdTest.test_id)}
+                        >
+                          Process & Mark Boundaries
+                        </button>
+                      )}
+                      {qpLoading && <span className="ct-qp-loading">Processing question paper...</span>}
+                    </div>
+                  </>
+                )}
+
+                {qpStep === 'mark' && qpPreview && (
+                  <>
+                    <div className="ct-qp-instructions">
+                      <HiInformationCircle />
+                      <span>
+                        Click on the image to place <strong>{questions.length - 1}</strong> boundary line{questions.length - 1 !== 1 ? 's' : ''} between {questions.length} questions.
+                        Drag lines to adjust. Use the X to remove.
+                      </span>
+                    </div>
+                    <div className="ct-qp-boundary-status">
+                      {qpBoundaries.length} / {questions.length - 1} boundaries placed
+                      {qpBoundaries.length === questions.length - 1 && (
+                        <span className="ct-qp-ready"> — Ready to save!</span>
+                      )}
+                    </div>
+                    <div
+                      className="ct-qp-scroll"
+                      ref={qpContainerRef}
+                      onClick={handleQpImageClick}
+                    >
+                      <div className="ct-qp-inner">
+                        {qpPreview.page_urls.map((url, i) => (
+                          <img
+                            key={i}
+                            src={`http://localhost:8002${url}`}
+                            alt={`Page ${i + 1}`}
+                            className="ct-qp-page-img"
+                            draggable={false}
+                          />
+                        ))}
+                        {qpBoundaries.map((fraction, i) => (
+                          <div
+                            key={i}
+                            className="ct-qp-boundary-line"
+                            style={{ top: `${fraction * 100}%` }}
+                            onMouseDown={(e) => handleQpBoundaryMouseDown(e, i)}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span className="ct-qp-boundary-label">Q{i + 1} / Q{i + 2}</span>
+                            <button
+                              className="ct-qp-boundary-remove"
+                              onClick={(e) => { e.stopPropagation(); handleQpRemoveBoundary(i); }}
+                              title="Remove boundary"
+                            >
+                              <HiX />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="ct-qp-actions">
+                      <button
+                        type="button"
+                        className="ct-btn-outline"
+                        onClick={() => setQpBoundaries([])}
+                      >
+                        Clear All
+                      </button>
+                      <button
+                        type="button"
+                        className="ct-btn-primary"
+                        disabled={qpLoading || qpBoundaries.length !== questions.length - 1}
+                        onClick={() => handleQpSaveBoundaries(createdTest.test_id)}
+                      >
+                        {qpLoading ? 'Saving...' : 'Save Boundaries'}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {qpStep === 'done' && (
+                  <div className="ct-qp-done">
+                    <HiCheckCircle className="ct-qp-done-icon" />
+                    <p>Question boundaries saved! {questions.length} question images will appear during grading.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Answer Sheets Upload */}
+              <div className="ct-card">
+                <div className="ct-card-header">
+                  <HiCloudUpload className="ct-card-icon" />
+                  <h2>Upload Answer Sheets</h2>
+                </div>
+
+                {/* Upload Mode Toggle */}
+                <div className="ct-mode-toggle ct-mode-toggle-inner">
               <button
                 className={`ct-mode-btn ${uploadMode === 'individual' ? 'active' : ''}`}
                 onClick={() => handleModeChange('individual')}
@@ -1209,6 +1224,9 @@ const CreateTest = () => {
                 )}
               </>
             )}
+              </div>
+
+            </div>
           </div>
         )}
       </div>

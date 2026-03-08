@@ -142,7 +142,7 @@ const TestResults = () => {
     return (
       <div className="tr-page">
         <div className="tr-topbar">
-          <button className="tr-back" onClick={() => navigate('/', { state: { returnToClass: results?.grade, returnToTestId: testId } })}>
+          <button className="tr-back" onClick={() => navigate(-1)}>
             <HiArrowLeft />
             <span>Back to Tests</span>
           </button>
@@ -157,7 +157,7 @@ const TestResults = () => {
             <HiChartBar className="tr-empty-icon" />
             <h2>No results available</h2>
             <p>No grades have been submitted for this test yet.</p>
-            <button className="tr-btn-outline" onClick={() => navigate('/', { state: { returnToClass: results?.grade, returnToTestId: testId } })}>
+            <button className="tr-btn-outline" onClick={() => navigate(-1)}>
               Back to Tests
             </button>
           </div>
@@ -189,7 +189,7 @@ const TestResults = () => {
       <div className="tr-page">
         {/* Top bar */}
         <div className="tr-topbar">
-          <button className="tr-back" onClick={() => navigate('/', { state: { returnToClass: results?.grade, returnToTestId: testId } })}>
+          <button className="tr-back" onClick={() => navigate(-1)}>
             <HiArrowLeft />
             <span>Back to Tests</span>
           </button>

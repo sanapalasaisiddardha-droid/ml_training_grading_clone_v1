@@ -361,25 +361,15 @@ const GradingDashboard = () => {
     if (nextQ <= session.total_questions) {
       navigate(`/grade/${testId}/${nextQ}`, { state: location.state });
     } else {
-      setToast({ message: 'All questions graded! Returning to test selection.', type: 'success' });
+      setToast({ message: 'All questions graded! Redirecting to results.', type: 'success' });
       setTimeout(() => {
-        navigate('/', {
-          state: {
-            returnToClass: location.state?.returnToClass,
-            returnToTest: location.state?.returnToTest
-          }
-        });
+        navigate(`/results/${testId}`);
       }, 2000);
     }
   };
 
   const goBack = () => {
-    navigate('/', {
-      state: {
-        returnToClass: location.state?.returnToClass,
-        returnToTest: location.state?.returnToTest
-      }
-    });
+    navigate('/exam-management', { state: { returnToTestId: testId } });
   };
 
   // --- Drag-to-resize handlers ---

@@ -9,6 +9,7 @@ from .models import Submission, AnswerSheet
 from .serializers import SubmissionSerializer, AnswerSheetSerializer
 from apps.tests.models import Question
 from apps.students.models import Student
+from django.conf import settings
 from .image_processor import ImageProcessor
 import random
 import os
@@ -168,6 +169,25 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST
                     )
 
+                # Read full page image for YOLO training data
+                full_page_bytes = None
+                try:
+                    if processor.is_pdf(temp_path):
+                        img_path_fp, _ = processor.convert_pdf_to_image(temp_path)
+                        if img_path_fp:
+                            full_img = cv2.imread(img_path_fp)
+                            if full_img is not None:
+                                _, fp_buf = cv2.imencode('.jpg', full_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                                full_page_bytes = fp_buf.tobytes()
+                            os.remove(img_path_fp)
+                    else:
+                        full_img = cv2.imread(temp_path)
+                        if full_img is not None:
+                            _, fp_buf = cv2.imencode('.jpg', full_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                            full_page_bytes = fp_buf.tobytes()
+                except Exception as e:
+                    print(f"⚠️ Could not save full page image: {e}", flush=True)
+
                 # Get extracted question images and ML tracking metadata
                 question_images = result.get('question_images', [])
                 quality_score = result.get('quality_score', 0.75)
@@ -218,6 +238,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                             submission=submission,
                             question=question,
                             image_data=image_bytes,
+                            full_page_image=full_page_bytes,
                             quality_score=quality_score,
                             confidence_level=confidence_level,
                             processed_at=now,
@@ -236,6 +257,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                         AnswerSheet.objects.create(
                             submission=submission,
                             question=question,
+                            full_page_image=full_page_bytes,
                             quality_score=0.0,
                             confidence_level='low',
                             processed_at=now,
@@ -795,6 +817,25 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                         })
                         continue
 
+                    # Read full page image for YOLO training
+                    bulk_full_page_bytes = None
+                    try:
+                        if processor.is_pdf(student_pdf_path):
+                            fp_path, _ = processor.convert_pdf_to_image(student_pdf_path)
+                            if fp_path:
+                                fp_img = cv2.imread(fp_path)
+                                if fp_img is not None:
+                                    _, fp_buf = cv2.imencode('.jpg', fp_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                                    bulk_full_page_bytes = fp_buf.tobytes()
+                                os.remove(fp_path)
+                        else:
+                            fp_img = cv2.imread(student_pdf_path)
+                            if fp_img is not None:
+                                _, fp_buf = cv2.imencode('.jpg', fp_img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                                bulk_full_page_bytes = fp_buf.tobytes()
+                    except Exception as e:
+                        print(f"    ⚠️ Could not save full page: {e}", flush=True)
+
                     question_images = result.get('question_images', [])
                     quality_score = result.get('quality_score', 0.75)
                     confidence_level = result.get('confidence_level', 'medium')
@@ -834,6 +875,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                                 submission=submission,
                                 question=question,
                                 image_data=buffer.tobytes(),
+                                full_page_image=bulk_full_page_bytes,
                                 quality_score=quality_score,
                                 confidence_level=confidence_level,
                                 processed_at=now,
@@ -848,6 +890,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                             AnswerSheet.objects.create(
                                 submission=submission,
                                 question=question,
+                                full_page_image=bulk_full_page_bytes,
                                 quality_score=0.0,
                                 confidence_level='low',
                                 processed_at=now,
@@ -955,6 +998,286 @@ def flag_answer_sheet(request):
         'answer_id': str(sheet.answer_id),
         'flagged_at': sheet.flagged_at.isoformat(),
         'flag_reason': sheet.flag_reason,
+    })
+
+
+def serve_full_page_image(request, answer_id):
+    """Serve the full page image (pre-split) for YOLO training annotation."""
+    sheet = get_object_or_404(AnswerSheet, answer_id=answer_id)
+    if not sheet.full_page_image:
+        return HttpResponse(status=404)
+    return HttpResponse(sheet.full_page_image, content_type='image/jpeg')
+
+
+@api_view(['GET'])
+def export_training_data(request):
+    """
+    Export training dataset for YOLO model from flagged/unflagged answer sheets.
+
+    Query params:
+        test_id: (optional) filter to specific test
+        format: 'summary' (default) or 'full'
+
+    Returns:
+        - positive_samples: non-flagged answers with valid bboxes (good detections)
+        - negative_samples: flagged answers (bad detections for correction)
+        - stats: counts by category
+        - flag_categories: breakdown of flag reasons
+    """
+    qs = AnswerSheet.objects.select_related(
+        'submission__test', 'submission__student', 'question'
+    ).all()
+
+    test_id = request.query_params.get('test_id')
+    if test_id:
+        qs = qs.filter(submission__test_id=test_id)
+
+    # Only include sheets that have full page images (needed for re-annotation)
+    has_full_page = qs.exclude(full_page_image=None).exclude(full_page_image=b'')
+
+    # Positive samples: graded successfully without flagging, have bbox data
+    positive_qs = has_full_page.filter(is_flagged=False).exclude(ai_bbox=[])
+    # Negative samples: flagged by teacher or system
+    negative_qs = has_full_page.filter(is_flagged=True)
+    # All with full page (for general annotation)
+    all_with_page = has_full_page
+
+    fmt = request.query_params.get('format', 'summary')
+
+    # Flag reason categories
+    flag_reasons = {}
+    for sheet in negative_qs:
+        reason = sheet.flag_reason.strip() if sheet.flag_reason else 'Unspecified'
+        flag_reasons[reason] = flag_reasons.get(reason, 0) + 1
+
+    # Extraction method breakdown
+    method_breakdown = {}
+    for sheet in all_with_page:
+        method = sheet.extraction_method or 'unknown'
+        method_breakdown[method] = method_breakdown.get(method, 0) + 1
+
+    response_data = {
+        'stats': {
+            'total_with_full_page': all_with_page.count(),
+            'positive_samples': positive_qs.count(),
+            'negative_samples': negative_qs.count(),
+            'total_answer_sheets': qs.count(),
+            'by_extraction_method': method_breakdown,
+        },
+        'flag_categories': flag_reasons,
+        'data_quality': {
+            'has_bbox': qs.exclude(ai_bbox=[]).count(),
+            'has_full_page': all_with_page.count(),
+            'ready_for_training': positive_qs.count() + negative_qs.count(),
+        },
+    }
+
+    if fmt == 'full':
+        # Include sample details for inspection
+        positive_list = []
+        for sheet in positive_qs[:100]:
+            positive_list.append({
+                'answer_id': str(sheet.answer_id),
+                'test_name': sheet.submission.test.test_name,
+                'student_roll': sheet.submission.student.roll_number,
+                'question_number': sheet.question.question_number,
+                'extraction_method': sheet.extraction_method,
+                'ai_confidence': sheet.ai_confidence,
+                'ai_bbox': sheet.ai_bbox,
+                'num_questions': sheet.num_questions,
+                'full_page_url': f'/api/uploads/full-page-image/{sheet.answer_id}/',
+                'snippet_url': f'/api/uploads/answer-image/{sheet.answer_id}/',
+            })
+
+        negative_list = []
+        for sheet in negative_qs[:100]:
+            negative_list.append({
+                'answer_id': str(sheet.answer_id),
+                'test_name': sheet.submission.test.test_name,
+                'student_roll': sheet.submission.student.roll_number,
+                'question_number': sheet.question.question_number,
+                'extraction_method': sheet.extraction_method,
+                'ai_confidence': sheet.ai_confidence,
+                'ai_bbox': sheet.ai_bbox,
+                'flag_reason': sheet.flag_reason,
+                'flagged_at': sheet.flagged_at.isoformat() if sheet.flagged_at else None,
+                'full_page_url': f'/api/uploads/full-page-image/{sheet.answer_id}/',
+                'snippet_url': f'/api/uploads/answer-image/{sheet.answer_id}/',
+            })
+
+        response_data['positive_samples'] = positive_list
+        response_data['negative_samples'] = negative_list
+
+    return Response(response_data)
+
+
+@api_view(['POST'])
+def build_yolo_dataset(request):
+    """
+    Build a YOLO-format dataset on disk from the training data in the database.
+
+    Exports full-page images + YOLO label files to a specified output directory.
+    Positive samples get labels from ai_bbox; negative samples are excluded or
+    placed in a separate directory for manual re-annotation.
+
+    Request body:
+        output_dir: (optional) where to save, defaults to backend/training_data/
+        test_id: (optional) filter to specific test
+        val_split: (optional) validation split ratio, default 0.2
+
+    Returns: { message, stats, output_dir }
+    """
+    output_dir = request.data.get('output_dir',
+        os.path.join(settings.BASE_DIR, 'training_data'))
+    test_id = request.data.get('test_id')
+    val_split = float(request.data.get('val_split', 0.2))
+
+    qs = AnswerSheet.objects.select_related(
+        'submission__test', 'question'
+    ).exclude(full_page_image=None).exclude(full_page_image=b'')
+
+    if test_id:
+        qs = qs.filter(submission__test_id=test_id)
+
+    # Group by submission (one full page per submission)
+    # We need unique full page images — group by (submission, question=Q1) to avoid duplicates
+    seen_submissions = set()
+    samples = []
+
+    for sheet in qs.order_by('submission_id', 'question__question_number'):
+        sub_id = str(sheet.submission_id)
+        if sub_id in seen_submissions:
+            continue
+        seen_submissions.add(sub_id)
+
+        # Get all answer sheets for this submission to build complete bbox labels
+        sibling_sheets = AnswerSheet.objects.filter(
+            submission_id=sheet.submission_id
+        ).order_by('question__question_number')
+
+        bboxes = []
+        any_flagged = False
+        for sib in sibling_sheets:
+            if sib.is_flagged:
+                any_flagged = True
+            if sib.ai_bbox:
+                for bbox in sib.ai_bbox:
+                    bboxes.append({
+                        'q': bbox.get('q', sib.question.question_number),
+                        'x': bbox.get('x', 0),
+                        'y': bbox.get('y', 0),
+                        'w': bbox.get('w', 0),
+                        'h': bbox.get('h', 0),
+                    })
+
+        samples.append({
+            'submission_id': sub_id,
+            'full_page_image': sheet.full_page_image,
+            'bboxes': bboxes,
+            'is_negative': any_flagged,
+            'num_questions': sheet.submission.test.total_questions,
+        })
+
+    if not samples:
+        return Response({
+            'message': 'No training data available (no full page images found)',
+            'stats': {'total': 0},
+        })
+
+    # Shuffle and split
+    import random as rng
+    rng.shuffle(samples)
+    split_idx = max(1, int(len(samples) * (1 - val_split)))
+    train_samples = samples[:split_idx]
+    val_samples = samples[split_idx:]
+
+    # Create directory structure
+    for subset in ['train', 'val']:
+        os.makedirs(os.path.join(output_dir, 'images', subset), exist_ok=True)
+        os.makedirs(os.path.join(output_dir, 'labels', subset), exist_ok=True)
+    os.makedirs(os.path.join(output_dir, 'negative'), exist_ok=True)
+
+    stats = {'train': 0, 'val': 0, 'negative': 0, 'skipped': 0}
+
+    def save_sample(sample, subset):
+        sid = sample['submission_id'][:8]
+        img_name = f"img_{sid}.jpg"
+
+        # Save full page image
+        img_path = os.path.join(output_dir, 'images', subset, img_name)
+        with open(img_path, 'wb') as f:
+            f.write(bytes(sample['full_page_image']))
+
+        # Get image dimensions for YOLO normalization
+        img = cv2.imread(img_path)
+        if img is None:
+            stats['skipped'] += 1
+            return
+        h, w = img.shape[:2]
+
+        if sample['is_negative']:
+            # Move to negative dir for manual re-annotation
+            neg_path = os.path.join(output_dir, 'negative', img_name)
+            os.rename(img_path, neg_path)
+            stats['negative'] += 1
+            return
+
+        # Write YOLO label file
+        label_name = f"img_{sid}.txt"
+        label_path = os.path.join(output_dir, 'labels', subset, label_name)
+
+        with open(label_path, 'w') as f:
+            for bbox in sample['bboxes']:
+                # Convert to YOLO format: class x_center y_center width height (normalized 0-1)
+                bx = bbox['x']
+                by = bbox['y']
+                bw = bbox['w']
+                bh = bbox['h']
+
+                x_center = (bx + bw / 2) / w
+                y_center = (by + bh / 2) / h
+                norm_w = bw / w
+                norm_h = bh / h
+
+                # Clamp to [0, 1]
+                x_center = max(0, min(1, x_center))
+                y_center = max(0, min(1, y_center))
+                norm_w = max(0, min(1, norm_w))
+                norm_h = max(0, min(1, norm_h))
+
+                class_id = bbox.get('q', 1) - 1  # 0-indexed class
+                f.write(f"{class_id} {x_center:.6f} {y_center:.6f} {norm_w:.6f} {norm_h:.6f}\n")
+
+        stats[subset] += 1
+
+    for s in train_samples:
+        save_sample(s, 'train')
+    for s in val_samples:
+        save_sample(s, 'val')
+
+    # Write data.yaml for YOLO training
+    max_questions = max((s['num_questions'] for s in samples), default=5)
+    classes = [f"Q{i+1}" for i in range(max_questions)]
+
+    yaml_path = os.path.join(output_dir, 'data.yaml')
+    with open(yaml_path, 'w') as f:
+        f.write(f"path: {output_dir}\n")
+        f.write(f"train: images/train\n")
+        f.write(f"val: images/val\n")
+        f.write(f"nc: {len(classes)}\n")
+        f.write(f"names: {classes}\n")
+
+    # Write classes.txt
+    with open(os.path.join(output_dir, 'classes.txt'), 'w') as f:
+        for cls in classes:
+            f.write(f"{cls}\n")
+
+    return Response({
+        'message': 'YOLO dataset built successfully',
+        'stats': stats,
+        'output_dir': output_dir,
+        'yaml_path': yaml_path,
+        'classes': classes,
     })
 
 

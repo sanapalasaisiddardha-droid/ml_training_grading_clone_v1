@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  HiAcademicCap, HiHome, HiPlus, HiChevronLeft, HiMenuAlt2,
-  HiUpload
+  HiChevronLeft, HiMenuAlt2,
+  HiViewGrid, HiClipboardList,
+  HiChartBar
 } from 'react-icons/hi';
 import './Sidebar.css';
 
@@ -15,55 +16,43 @@ const Sidebar = ({ onCollapseChange }) => {
     if (onCollapseChange) onCollapseChange(collapsed);
   }, [collapsed, onCollapseChange]);
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => {
+    if (path === '/') return location.pathname === '/';
+    return location.pathname.startsWith(path);
+  };
 
   const navItems = [
-    { path: '/', icon: HiHome, label: 'Classes', shortcut: '1' },
-    { path: '/create-test', icon: HiPlus, label: 'Create Test', shortcut: '2' },
-    { path: '/upload-answers', icon: HiUpload, label: 'Upload Answers', shortcut: '3' },
+    { path: '/', icon: HiViewGrid, label: 'Dashboard' },
+    { path: '/exam-management', icon: HiClipboardList, label: 'Exam Management' },
+    { path: '/results-management', icon: HiChartBar, label: 'Results Management' },
   ];
 
   return (
     <aside className={`sb ${collapsed ? 'sb-collapsed' : ''}`}>
       {/* Brand */}
       <div className="sb-brand">
-        <div className="sb-logo">
-          <HiAcademicCap />
-        </div>
-        {!collapsed && (
-          <div className="sb-brand-text">
-            <span className="sb-brand-name">GradeShield</span>
-            <span className="sb-brand-sub">Unbiased Grading</span>
-          </div>
-        )}
+        <img
+          src="/eduvate-logo.png"
+          alt="Eduvate"
+          className={`sb-brand-logo ${collapsed ? 'sb-brand-logo-small' : ''}`}
+          onError={(e) => { e.target.src = '/eduvate-logo.svg'; }}
+        />
       </div>
 
       {/* Navigation */}
       <nav className="sb-nav">
-        {!collapsed && <span className="sb-section-label">Navigation</span>}
         {navItems.map((item) => {
           const Icon = item.icon;
+          const active = isActive(item.path);
           return (
             <button
               key={item.path}
-              className={`sb-nav-item ${isActive(item.path) ? 'active' : ''}`}
-              onClick={() => {
-                if (item.path === '/' && location.pathname === '/') {
-                  // Already on home — force classes view reset
-                  navigate('/', { state: { resetToClasses: true }, replace: true });
-                } else {
-                  navigate(item.path);
-                }
-              }}
+              className={`sb-nav-item ${active ? 'active' : ''}`}
+              onClick={() => navigate(item.path)}
               title={item.label}
             >
               <Icon className="sb-nav-icon" />
-              {!collapsed && (
-                <>
-                  <span className="sb-nav-label">{item.label}</span>
-                  <span className="sb-nav-badge">{item.shortcut}</span>
-                </>
-              )}
+              {!collapsed && <span className="sb-nav-label">{item.label}</span>}
             </button>
           );
         })}
@@ -73,9 +62,7 @@ const Sidebar = ({ onCollapseChange }) => {
       <div className="sb-footer">
         {!collapsed && (
           <div className="sb-footer-links">
-            <span>Orchids</span>
-            <span>International</span>
-            <span>School</span>
+            <span>Orchids International School</span>
           </div>
         )}
         <button

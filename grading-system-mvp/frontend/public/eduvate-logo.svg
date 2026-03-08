@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 70">
+  <!-- Lightbulb with gears -->
+  <circle cx="30" cy="28" r="18" fill="#F5A623" opacity="0.9"/>
+  <circle cx="30" cy="28" r="12" fill="#E8920E"/>
+  <circle cx="30" cy="28" r="7" fill="#D4800A"/>
+  <!-- Rays -->
+  <line x1="30" y1="5" x2="30" y2="0" stroke="#4CAF50" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="47" y1="11" x2="51" y2="7" stroke="#2196F3" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="13" y1="11" x2="9" y2="7" stroke="#FF5722" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="52" y1="28" x2="57" y2="28" stroke="#9C27B0" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="8" y1="28" x2="3" y2="28" stroke="#F44336" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Books -->
+  <rect x="14" y="48" width="14" height="16" rx="1" fill="#2196F3" transform="rotate(-15 21 56)"/>
+  <rect x="32" y="48" width="14" height="16" rx="1" fill="#4CAF50" transform="rotate(15 39 56)"/>
+  <!-- Text: eduvate -->
+  <text x="68" y="38" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#4A4A4A" letter-spacing="-0.5">
+    <tspan fill="#E8920E">e</tspan><tspan fill="#4A4A4A">du</tspan><tspan fill="#4CAF50">v</tspan><tspan fill="#2196F3">a</tspan><tspan fill="#E8920E">t</tspan><tspan fill="#F44336">e</tspan>
+  </text>
+  <!-- R symbol -->
+  <circle cx="215" cy="14" r="7" fill="none" stroke="#4A4A4A" stroke-width="1"/>
+  <text x="211" y="18" font-family="Arial" font-size="10" fill="#4A4A4A">R</text>
+  <!-- Tagline -->
+  <text x="68" y="55" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#999" letter-spacing="0.5">
+    Innovate &#8226; Create &#8226; Educate
+  </text>
+</svg>

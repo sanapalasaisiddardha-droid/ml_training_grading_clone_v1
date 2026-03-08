@@ -42,6 +42,9 @@ class AnswerSheet(models.Model):
     ocr_text = models.TextField(blank=True)
     processed_at = models.DateTimeField(null=True, blank=True)
 
+    # Full page image for YOLO training (stores the original stitched page before splitting)
+    full_page_image = models.BinaryField(null=True, blank=True)
+
     # ML tracking fields
     ai_confidence = models.FloatField(null=True, blank=True)
     ai_bbox = models.JSONField(default=list, blank=True)
