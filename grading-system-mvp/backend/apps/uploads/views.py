@@ -446,8 +446,8 @@ class SubmissionViewSet(viewsets.ModelViewSet):
 
                 if erp_filename.endswith('.csv'):
                     import csv, io as csv_io
-                    content = erp_excel.read().decode('utf-8', errors='ignore')
-                    reader_csv = csv.reader(csv_io.StringIO(content))
+                    content = erp_excel.read().decode('utf-8-sig', errors='ignore')
+                    reader_csv = csv.reader(csv_io.StringIO(content, newline=''))
                     all_rows = [row for row in reader_csv if row]
                     # Skip header row if first row has no long digit values
                     if all_rows:
