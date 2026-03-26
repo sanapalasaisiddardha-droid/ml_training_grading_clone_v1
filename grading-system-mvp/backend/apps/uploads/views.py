@@ -5,7 +5,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Count, Q
 from django.utils import timezone
-from .models import Submission, AnswerSheet
+from .models import Submission, AnswerSheet, AnswerKeyTemplate
 from .serializers import SubmissionSerializer, AnswerSheetSerializer
 from apps.tests.models import Question
 from apps.students.models import Student
@@ -155,11 +155,22 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                 # Initialize image processor
                 processor = ImageProcessor()
 
+                # Check if test has an answer key template
+                template_boundaries = None
+                try:
+                    ak_template = AnswerKeyTemplate.objects.get(test_id=test_id)
+                    if ak_template.boundaries:
+                        template_boundaries = ak_template.boundaries
+                        print(f"  Using answer key template ({len(template_boundaries)} boundaries)", flush=True)
+                except AnswerKeyTemplate.DoesNotExist:
+                    pass
+
                 # Process answer sheet to extract question sections
                 result = processor.process_answer_sheet(
                     temp_path,
                     num_questions=len(questions),
-                    use_advanced=False  # Use simple extraction for now
+                    use_advanced=False,
+                    template_boundaries=template_boundaries,
                 )
 
                 # Check if processing failed
@@ -733,6 +744,16 @@ class SubmissionViewSet(viewsets.ModelViewSet):
             processor = ImageProcessor()
             num_students = len(students_list)
 
+            # Check if test has an answer key template
+            template_boundaries = None
+            try:
+                ak_template = AnswerKeyTemplate.objects.get(test_id=test_id)
+                if ak_template.boundaries:
+                    template_boundaries = ak_template.boundaries
+                    print(f"  Using answer key template ({len(template_boundaries)} boundaries)", flush=True)
+            except AnswerKeyTemplate.DoesNotExist:
+                pass
+
             print(f"Processing class PDF: {total_pages} pages, {num_students} students, "
                   f"test={test.test_name}({test.grade})", flush=True)
 
@@ -803,7 +824,8 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                     result = processor.process_answer_sheet(
                         student_pdf_path,
                         num_questions=len(questions),
-                        use_advanced=False
+                        use_advanced=False,
+                        template_boundaries=template_boundaries,
                     )
 
                     if result.get('error'):
@@ -962,6 +984,184 @@ def serve_scan_thumbnail(request, scan_id, page_idx):
         return HttpResponse(status=404)
     with open(thumb_path, 'rb') as f:
         return HttpResponse(f.read(), content_type='image/jpeg')
+
+
+@api_view(['POST'])
+def upload_answer_key(request):
+    """
+    Upload an answer key PDF for a test. Converts to images and returns preview.
+    Expects: test_id, answer_key (PDF file)
+    Returns: template_id, page_count, page_urls
+    """
+    from pdf2image import convert_from_path
+
+    test_id = request.data.get('test_id')
+    answer_key_file = request.FILES.get('answer_key')
+
+    if not test_id:
+        return Response({'error': 'test_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+    if not answer_key_file:
+        return Response({'error': 'answer_key PDF file is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    from apps.tests.models import Test
+    try:
+        test = Test.objects.get(test_id=test_id)
+    except Test.DoesNotExist:
+        return Response({'error': 'Test not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    # Read the PDF bytes
+    pdf_bytes = answer_key_file.read()
+
+    # Save to temp file for image conversion
+    with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp:
+        tmp.write(pdf_bytes)
+        tmp_path = tmp.name
+
+    try:
+        # Convert PDF pages to images at 200 DPI for preview
+        pages = convert_from_path(tmp_path, dpi=200)
+        page_count = len(pages)
+
+        # Create or update the template
+        template, created = AnswerKeyTemplate.objects.update_or_create(
+            test=test,
+            defaults={
+                'pdf_file': pdf_bytes,
+                'page_count': page_count,
+                'boundaries': [],
+            }
+        )
+
+        # Save page images for preview
+        preview_dir = os.path.join(tempfile.gettempdir(), 'answer_key_previews')
+        os.makedirs(preview_dir, exist_ok=True)
+        template_dir = os.path.join(preview_dir, str(template.template_id))
+        os.makedirs(template_dir, exist_ok=True)
+
+        page_urls = []
+        for i, page in enumerate(pages):
+            page_path = os.path.join(template_dir, f'{i}.jpg')
+            page.save(page_path, 'JPEG', quality=90)
+            page_urls.append(f'/api/uploads/answer-key/{test_id}/preview/{i}/')
+
+        print(f"Answer key uploaded: test={test.test_name}, pages={page_count}, "
+              f"template_id={template.template_id}", flush=True)
+
+        return Response({
+            'template_id': str(template.template_id),
+            'page_count': page_count,
+            'page_urls': page_urls,
+        })
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return Response(
+            {'error': f'Failed to process answer key: {str(e)}'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+@api_view(['POST'])
+def save_answer_key_boundaries(request):
+    """
+    Save teacher-marked question boundaries for an answer key.
+    Expects: test_id, boundaries (JSON array)
+    boundaries format: [{"question": 1, "start_y": 0.0, "end_y": 0.18}, ...]
+    Y values are percentages (0.0 = top, 1.0 = bottom) relative to total stitched height.
+    """
+    test_id = request.data.get('test_id')
+    boundaries = request.data.get('boundaries', [])
+
+    if not test_id:
+        return Response({'error': 'test_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+    if not boundaries:
+        return Response({'error': 'boundaries array is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        template = AnswerKeyTemplate.objects.get(test_id=test_id)
+    except AnswerKeyTemplate.DoesNotExist:
+        return Response({'error': 'Answer key not found for this test. Upload an answer key first.'},
+                        status=status.HTTP_404_NOT_FOUND)
+
+    # Validate boundaries
+    for b in boundaries:
+        if 'question' not in b or 'start_y' not in b or 'end_y' not in b:
+            return Response(
+                {'error': 'Each boundary must have question, start_y, and end_y'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    # Sort boundaries by start_y
+    boundaries = sorted(boundaries, key=lambda b: b['start_y'])
+
+    template.boundaries = boundaries
+    template.save(update_fields=['boundaries'])
+
+    print(f"Answer key boundaries saved: test_id={test_id}, "
+          f"{len(boundaries)} boundaries", flush=True)
+
+    return Response({
+        'message': f'Saved {len(boundaries)} question boundaries',
+        'template_id': str(template.template_id),
+        'boundaries': boundaries,
+    })
+
+
+def serve_answer_key_preview(request, test_id, page_idx):
+    """Serve answer key page image for preview in the frontend."""
+    try:
+        template = AnswerKeyTemplate.objects.get(test_id=test_id)
+    except AnswerKeyTemplate.DoesNotExist:
+        return HttpResponse(status=404)
+
+    preview_dir = os.path.join(tempfile.gettempdir(), 'answer_key_previews')
+    page_path = os.path.join(preview_dir, str(template.template_id), f'{page_idx}.jpg')
+
+    if not os.path.exists(page_path):
+        # Regenerate from stored PDF
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp:
+            tmp.write(bytes(template.pdf_file))
+            tmp_path = tmp.name
+        try:
+            from pdf2image import convert_from_path
+            pages = convert_from_path(tmp_path, dpi=200)
+            if page_idx < len(pages):
+                template_dir = os.path.join(preview_dir, str(template.template_id))
+                os.makedirs(template_dir, exist_ok=True)
+                page_path = os.path.join(template_dir, f'{page_idx}.jpg')
+                pages[page_idx].save(page_path, 'JPEG', quality=90)
+            else:
+                return HttpResponse(status=404)
+        finally:
+            os.remove(tmp_path)
+
+    with open(page_path, 'rb') as f:
+        return HttpResponse(f.read(), content_type='image/jpeg')
+
+
+@api_view(['GET'])
+def get_answer_key_info(request, test_id):
+    """Get answer key template info for a test (boundaries, page count, etc.)."""
+    try:
+        template = AnswerKeyTemplate.objects.get(test_id=test_id)
+    except AnswerKeyTemplate.DoesNotExist:
+        return Response({'exists': False})
+
+    page_urls = [f'/api/uploads/answer-key/{test_id}/preview/{i}/'
+                 for i in range(template.page_count)]
+
+    return Response({
+        'exists': True,
+        'template_id': str(template.template_id),
+        'page_count': template.page_count,
+        'boundaries': template.boundaries,
+        'page_urls': page_urls,
+        'created_at': template.created_at.isoformat(),
+    })
 
 
 def serve_answer_image(request, answer_id):
@@ -1313,4 +1513,157 @@ def extraction_stats(request):
         'by_method': by_method,
         'flagged': flagged,
         'unflagged': total - flagged,
+    })
+
+
+@api_view(['GET'])
+def precision_metrics(request):
+    """
+    Compute precision metrics for answer sheet extraction.
+    Precision = correct extractions / total extractions
+    A "correct" extraction is one that is NOT flagged.
+
+    Optional query param: test_id (filter to a specific test)
+    Returns per-grade, per-question, per-method breakdowns and overall precision.
+    """
+    qs = AnswerSheet.objects.select_related(
+        'submission__test', 'submission__student', 'question'
+    ).all()
+
+    test_id = request.query_params.get('test_id')
+    if test_id:
+        qs = qs.filter(submission__test_id=test_id)
+
+    total = qs.count()
+    if total == 0:
+        return Response({
+            'overall': {'total': 0, 'correct': 0, 'wrong': 0, 'precision': 0},
+            'by_grade': [],
+            'by_question': [],
+            'by_method': [],
+            'by_flag_reason': [],
+            'manual_correction': [],
+        })
+
+    flagged = qs.filter(is_flagged=True).count()
+    correct = total - flagged
+
+    # Per-grade breakdown
+    grade_data = {}
+    for sheet in qs:
+        grade = sheet.submission.test.grade
+        if grade not in grade_data:
+            grade_data[grade] = {'total': 0, 'flagged': 0}
+        grade_data[grade]['total'] += 1
+        if sheet.is_flagged:
+            grade_data[grade]['flagged'] += 1
+
+    by_grade = []
+    for grade, data in sorted(grade_data.items()):
+        g_correct = data['total'] - data['flagged']
+        by_grade.append({
+            'grade': grade,
+            'total': data['total'],
+            'correct': g_correct,
+            'wrong': data['flagged'],
+            'precision': round(g_correct / data['total'] * 100, 1) if data['total'] > 0 else 0,
+        })
+
+    # Per-question breakdown
+    question_data = {}
+    for sheet in qs:
+        q_num = sheet.question.question_number
+        if q_num not in question_data:
+            question_data[q_num] = {'total': 0, 'flagged': 0}
+        question_data[q_num]['total'] += 1
+        if sheet.is_flagged:
+            question_data[q_num]['flagged'] += 1
+
+    by_question = []
+    for q_num, data in sorted(question_data.items()):
+        q_correct = data['total'] - data['flagged']
+        by_question.append({
+            'question': f'Q{q_num}',
+            'total': data['total'],
+            'correct': q_correct,
+            'wrong': data['flagged'],
+            'precision': round(q_correct / data['total'] * 100, 1) if data['total'] > 0 else 0,
+            'fail_rate': round(data['flagged'] / data['total'] * 100, 1) if data['total'] > 0 else 0,
+        })
+
+    # Per-method breakdown
+    method_data = {}
+    for sheet in qs:
+        method = sheet.extraction_method or 'unknown'
+        if method not in method_data:
+            method_data[method] = {'total': 0, 'flagged': 0}
+        method_data[method]['total'] += 1
+        if sheet.is_flagged:
+            method_data[method]['flagged'] += 1
+
+    by_method = []
+    for method, data in sorted(method_data.items()):
+        m_correct = data['total'] - data['flagged']
+        by_method.append({
+            'method': method,
+            'total': data['total'],
+            'correct': m_correct,
+            'wrong': data['flagged'],
+            'precision': round(m_correct / data['total'] * 100, 1) if data['total'] > 0 else 0,
+            'fail_rate': round(data['flagged'] / data['total'] * 100, 1) if data['total'] > 0 else 0,
+        })
+
+    # Flag reason distribution
+    flagged_sheets = qs.filter(is_flagged=True)
+    reason_counts = {}
+    for sheet in flagged_sheets:
+        reason = sheet.flag_reason.strip() if sheet.flag_reason else 'Unspecified'
+        reason_counts[reason] = reason_counts.get(reason, 0) + 1
+
+    by_flag_reason = [
+        {'reason': reason, 'count': count, 'percentage': round(count / flagged * 100, 1) if flagged > 0 else 0}
+        for reason, count in sorted(reason_counts.items(), key=lambda x: -x[1])
+    ]
+
+    # Manual correction load (per-grade: how many students need manual correction)
+    student_flags = {}
+    for sheet in qs:
+        key = (sheet.submission.test.grade, str(sheet.submission.student.student_id))
+        if key not in student_flags:
+            student_flags[key] = {'grade': sheet.submission.test.grade, 'has_flag': False}
+        if sheet.is_flagged:
+            student_flags[key]['has_flag'] = True
+
+    manual_data = {}
+    for key, data in student_flags.items():
+        grade = data['grade']
+        if grade not in manual_data:
+            manual_data[grade] = {'total_students': 0, 'need_correction': 0}
+        manual_data[grade]['total_students'] += 1
+        if data['has_flag']:
+            manual_data[grade]['need_correction'] += 1
+
+    manual_correction = []
+    for grade, data in sorted(manual_data.items()):
+        fully_auto = data['total_students'] - data['need_correction']
+        manual_correction.append({
+            'grade': grade,
+            'total_students': data['total_students'],
+            'need_correction': data['need_correction'],
+            'fully_auto': fully_auto,
+            'manual_pct': round(data['need_correction'] / data['total_students'] * 100, 1) if data['total_students'] > 0 else 0,
+        })
+
+    return Response({
+        'overall': {
+            'total': total,
+            'correct': correct,
+            'wrong': flagged,
+            'precision': round(correct / total * 100, 1) if total > 0 else 0,
+        },
+        'by_grade': by_grade,
+        'by_question': by_question,
+        'by_method': by_method,
+        'by_flag_reason': by_flag_reason,
+        'manual_correction': manual_correction,
     })

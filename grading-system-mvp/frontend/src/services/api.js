@@ -164,6 +164,37 @@ export const gradingAPI = {
     const response = await api.get(`/uploads/extraction-stats/${params}`);
     return response.data;
   },
+
+  // Upload answer key PDF
+  uploadAnswerKey: async (testId, formData) => {
+    formData.append('test_id', testId);
+    const response = await api.post('/uploads/answer-key/upload/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // Save answer key boundaries
+  saveAnswerKeyBoundaries: async (testId, boundaries) => {
+    const response = await api.post('/uploads/answer-key/save-boundaries/', {
+      test_id: testId,
+      boundaries,
+    });
+    return response.data;
+  },
+
+  // Get answer key info for a test
+  getAnswerKeyInfo: async (testId) => {
+    const response = await api.get(`/uploads/answer-key/${testId}/info/`);
+    return response.data;
+  },
+
+  // Get precision metrics
+  getPrecisionMetrics: async (testId) => {
+    const params = testId ? `?test_id=${testId}` : '';
+    const response = await api.get(`/uploads/precision-metrics/${params}`);
+    return response.data;
+  },
 };
 
 export default api;

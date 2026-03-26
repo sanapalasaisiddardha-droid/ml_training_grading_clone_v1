@@ -1,0 +1,280 @@
+.pm-page {
+  padding: 24px 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.pm-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pm-header-icon {
+  font-size: 28px;
+  color: #b91c1c;
+}
+
+.pm-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.pm-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+
+.pm-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-filter-select {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #334155;
+  background: #fff;
+  min-width: 200px;
+}
+
+.pm-refresh-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 13px;
+}
+.pm-refresh-btn:hover {
+  background: #f8fafc;
+}
+
+/* Summary Cards */
+.pm-summary-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pm-summary-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.pm-card-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.pm-card-label {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.pm-card-correct .pm-card-value { color: #059669; }
+.pm-card-wrong .pm-card-value { color: #dc2626; }
+
+.pm-loading {
+  text-align: center;
+  padding: 80px;
+  font-size: 16px;
+  color: #64748b;
+}
+
+.pm-loading-overlay {
+  text-align: center;
+  padding: 8px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Grid Layout */
+.pm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.pm-section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.pm-section-full {
+  grid-column: 1 / -1;
+}
+
+.pm-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 16px;
+}
+
+/* Tables */
+.pm-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pm-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.pm-table td {
+  padding: 10px;
+  font-size: 14px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pm-td-bold {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pm-td-correct { color: #059669; font-weight: 600; }
+.pm-td-wrong { color: #dc2626; font-weight: 600; }
+
+.pm-method-tag {
+  font-family: monospace;
+  font-size: 13px;
+}
+
+/* Precision Bar */
+.pm-precision-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pm-precision-bar {
+  height: 8px;
+  border-radius: 4px;
+  min-width: 4px;
+  transition: width 0.3s ease;
+}
+
+.pm-precision-val {
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 48px;
+}
+
+/* Bar Charts */
+.pm-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pm-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-bar-label {
+  min-width: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.pm-bar-label-wide {
+  min-width: 140px;
+}
+
+.pm-bar-track {
+  flex: 1;
+  height: 20px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pm-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.pm-bar-fail {
+  background: #f87171;
+}
+
+.pm-bar-flag {
+  background: #fb923c;
+}
+
+.pm-bar-value {
+  min-width: 80px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  text-align: right;
+}
+
+.pm-fail-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pm-empty {
+  font-size: 14px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 20px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .pm-summary-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pm-grid {
+    grid-template-columns: 1fr;
+  }
+  .pm-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+}

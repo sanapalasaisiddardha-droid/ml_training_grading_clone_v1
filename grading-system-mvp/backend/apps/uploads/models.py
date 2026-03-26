@@ -1,6 +1,34 @@
 from django.db import models
 import uuid
 
+
+class AnswerKeyTemplate(models.Model):
+    """
+    Stores an answer key PDF and teacher-marked question boundaries.
+    The answer key has the SAME layout as student answer sheets, so
+    boundaries from this template can be applied to all student sheets.
+    """
+    template_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    test = models.OneToOneField('tests.Test', on_delete=models.CASCADE, related_name='answer_key_template')
+    pdf_file = models.BinaryField()  # Store the answer key PDF
+    page_count = models.IntegerField(default=0)
+    boundaries = models.JSONField(default=list)
+    # boundaries format:
+    # [
+    #   {"question": 1, "start_y": 0.0, "end_y": 0.18, "page": 1},
+    #   {"question": 2, "start_y": 0.18, "end_y": 0.35, "page": 1},
+    #   ...
+    # ]
+    # Y values are percentages (0.0 = top, 1.0 = bottom) relative to total stitched height
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Answer Key for {self.test.test_name}"
+
+
 class Submission(models.Model):
     submission_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     test = models.ForeignKey('tests.Test', on_delete=models.CASCADE)
@@ -26,6 +54,7 @@ class AnswerSheet(models.Model):
         ('gap', 'Gap Detection'),
         ('equal_split', 'Equal Split'),
         ('ml_model', 'ML Model'),
+        ('template', 'Answer Key Template'),
     ]
 
     answer_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

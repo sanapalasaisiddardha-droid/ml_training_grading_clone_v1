@@ -8,6 +8,8 @@ import CreateTest from './pages/CreateTest';
 import UploadAnswers from './pages/UploadAnswers';
 import TestResults from './pages/TestResults';
 import ResultsManagement from './pages/ResultsManagement';
+import AnswerKeyMarker from './pages/AnswerKeyMarker';
+import PrecisionMetrics from './pages/PrecisionMetrics';
 import './App.css';
 
 function App() {
@@ -18,6 +20,9 @@ function App() {
           {/* Grading page - no sidebar */}
           <Route path="/grade/:testId/:questionNumber" element={<GradingDashboard />} />
 
+          {/* Answer Key Marker - no sidebar (full screen for marking) */}
+          <Route path="/answer-key" element={<AnswerKeyMarker />} />
+
           {/* All other pages - with sidebar layout */}
           <Route path="/" element={<Layout><Dashboard /></Layout>} />
           <Route path="/exam-management" element={<Layout><TestSelection /></Layout>} />
@@ -25,6 +30,7 @@ function App() {
           <Route path="/upload-answers" element={<Layout><UploadAnswers /></Layout>} />
           <Route path="/results-management" element={<Layout><ResultsManagement /></Layout>} />
           <Route path="/results/:testId" element={<Layout><TestResults /></Layout>} />
+          <Route path="/precision-metrics" element={<Layout><PrecisionMetrics /></Layout>} />
         </Routes>
       </div>
     </Router>

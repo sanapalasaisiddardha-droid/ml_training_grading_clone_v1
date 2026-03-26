@@ -521,11 +521,25 @@ const CreateTest = () => {
                   </button>
                 )}
                 {uploadMode === 'bulk' && bulkStep === 'done' && (
-                  <button className="ct-btn-primary" onClick={() => navigate('/exam-management')}>
-                    Done
+                  <button className="ct-btn-primary" onClick={() => setStep(4)}>
+                    Next: Answer Key <span>&rarr;</span>
                   </button>
                 )}
-                <button className="ct-btn-outline" onClick={handleSkipUpload}>Skip</button>
+                <button className="ct-btn-outline" onClick={() => setStep(4)}>Skip to Answer Key</button>
+              </>
+            )}
+            {step === 4 && (
+              <>
+                <button className="ct-btn-primary" onClick={() => {
+                  if (createdTest) {
+                    navigate(`/answer-key?testId=${createdTest.test_id}`);
+                  }
+                }}>
+                  <HiUpload /> Upload Answer Key
+                </button>
+                <button className="ct-btn-outline" onClick={() => navigate('/exam-management')}>
+                  Skip & Finish
+                </button>
               </>
             )}
           </div>
@@ -544,9 +558,14 @@ const CreateTest = () => {
               <span>Grade & Section</span>
             </div>
             <div className={`ct-step-line ${step > 2 ? 'done' : ''}`} />
-            <div className={`ct-step ${step >= 3 ? 'active' : ''}`}>
-              <div className="ct-step-dot">3</div>
+            <div className={`ct-step ${step >= 3 ? 'active' : ''} ${step > 3 ? 'done' : ''}`}>
+              <div className="ct-step-dot">{step > 3 ? <HiCheckCircle /> : '3'}</div>
               <span>Practice Material</span>
+            </div>
+            <div className={`ct-step-line ${step > 3 ? 'done' : ''}`} />
+            <div className={`ct-step ${step >= 4 ? 'active' : ''}`}>
+              <div className="ct-step-dot">4</div>
+              <span>Answer Key</span>
             </div>
           </div>
         </div>
@@ -737,7 +756,7 @@ const CreateTest = () => {
 
             </div>
           </div>
-        ) : (
+        ) : step === 3 ? (
           <div className="ct-content">
             <div className="ct-form-centered">
               {/* Question Paper Upload & Boundary Marking */}
@@ -1228,7 +1247,53 @@ const CreateTest = () => {
 
             </div>
           </div>
-        )}
+        ) : step === 4 ? (
+          /* ===== STEP 4: Answer Key ===== */
+          <div className="ct-content">
+            <div className="ct-form-centered">
+              <div className="ct-card">
+                <div className="ct-card-header">
+                  <HiClipboardCheck className="ct-card-icon" />
+                  <h2>Answer Key Template</h2>
+                </div>
+
+                <div style={{ padding: '24px', textAlign: 'center' }}>
+                  <p style={{ color: '#475569', marginBottom: '16px', lineHeight: '1.6' }}>
+                    Upload the answer key PDF and mark where each question starts and ends.
+                    These boundaries will be used to accurately split student answer sheets into individual questions.
+                  </p>
+                  <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '24px' }}>
+                    The answer key has the <strong>same layout</strong> as student answer sheets.
+                    Marking boundaries here means the system won't need to guess where questions are.
+                  </p>
+
+                  {createdTest ? (
+                    <button
+                      className="ct-btn-primary"
+                      style={{ padding: '12px 28px', fontSize: '15px' }}
+                      onClick={() => navigate(`/answer-key?testId=${createdTest.test_id}`)}
+                    >
+                      <HiUpload /> Open Answer Key Marker
+                    </button>
+                  ) : (
+                    <p style={{ color: '#dc2626' }}>
+                      Please create the test first (Steps 1 & 2) before uploading an answer key.
+                    </p>
+                  )}
+
+                  <div style={{ marginTop: '24px' }}>
+                    <button
+                      className="ct-btn-outline"
+                      onClick={() => navigate('/exam-management')}
+                    >
+                      Skip & Go to Exam Management
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Cover page preview modal */}

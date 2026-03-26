@@ -1,0 +1,368 @@
+.akm-page {
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+.akm-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.akm-btn-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 14px;
+}
+.akm-btn-back:hover {
+  background: #f8fafc;
+}
+
+.akm-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+  flex: 1;
+}
+
+.akm-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.akm-boundary-count {
+  font-size: 14px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.akm-btn-save {
+  padding: 8px 20px;
+  background: #b91c1c;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.akm-btn-save:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+}
+.akm-btn-save:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.akm-btn-outline {
+  padding: 8px 16px;
+  background: #fff;
+  color: #b91c1c;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+.akm-btn-outline:hover {
+  background: #fef2f2;
+}
+
+.akm-done-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #059669;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.akm-toast {
+  position: fixed;
+  top: 70px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  z-index: 1000;
+  cursor: pointer;
+  animation: akm-slide-in 0.3s ease;
+}
+.akm-toast-success { background: #059669; }
+.akm-toast-error { background: #dc2626; }
+
+@keyframes akm-slide-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.akm-loading {
+  display: flex;
+  justify-content: center;
+  padding: 80px;
+  font-size: 16px;
+  color: #64748b;
+}
+
+/* Upload Section */
+.akm-upload-section {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  padding: 60px 24px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.akm-upload-card {
+  flex: 1;
+  max-width: 420px;
+  background: #fff;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 48px 32px;
+  text-align: center;
+}
+.akm-upload-card:hover {
+  border-color: #b91c1c;
+}
+
+.akm-upload-icon {
+  font-size: 48px;
+  color: #b91c1c;
+  margin-bottom: 16px;
+}
+
+.akm-upload-card h3 {
+  font-size: 18px;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+.akm-upload-card p {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.akm-upload-btn {
+  display: inline-block;
+  padding: 10px 24px;
+  background: #b91c1c;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.akm-upload-btn:hover {
+  background: #991b1b;
+}
+
+.akm-info-card {
+  width: 260px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+.akm-info-card h4 {
+  font-size: 15px;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+.akm-info-card p {
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+/* Marker Section */
+.akm-marker-section {
+  display: flex;
+  height: calc(100vh - 57px);
+}
+
+.akm-sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.akm-sidebar h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+.akm-sidebar h4:first-child {
+  margin-top: 0;
+}
+
+.akm-instructions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.akm-instructions li {
+  font-size: 13px;
+  color: #475569;
+  padding: 6px 0;
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.4;
+}
+.akm-instructions li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  background: #b91c1c;
+  border-radius: 50%;
+}
+
+.akm-done-info {
+  text-align: center;
+  padding: 16px;
+}
+.akm-done-icon {
+  font-size: 32px;
+  color: #059669;
+  margin-bottom: 8px;
+}
+.akm-done-info p {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.akm-regions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.akm-region-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.akm-region-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.akm-region-range {
+  font-size: 12px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+/* Image Container */
+.akm-image-container {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  background: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.akm-image-container.akm-clickable {
+  cursor: crosshair;
+}
+
+.akm-page-image {
+  width: 100%;
+  max-width: 900px;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Boundary Lines */
+.akm-boundary-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #b91c1c;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+}
+
+.akm-boundary-line.akm-draggable {
+  cursor: ns-resize;
+}
+.akm-boundary-line.akm-draggable:hover {
+  height: 5px;
+  background: #dc2626;
+}
+
+.akm-boundary-label {
+  position: absolute;
+  left: 12px;
+  top: -10px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.akm-boundary-remove {
+  position: absolute;
+  right: 12px;
+  top: -12px;
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.akm-boundary-line:hover .akm-boundary-remove {
+  opacity: 1;
+}
+.akm-boundary-remove:hover {
+  background: #991b1b;
+}

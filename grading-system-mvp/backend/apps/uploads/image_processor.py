@@ -719,12 +719,12 @@ class ImageProcessor:
         Strategy (layered):
         1. Try OCR-based detection — find question number labels and split
            at those positions, snapped to the nearest whitespace gap.
-        2. If OCR doesn't find enough questions, use page-aware gap
-           classification: classify gaps by median-based thresholding,
-           then select tallest gaps per page as split points.
-        3. Last resort: equal-height splitting.
+        2. Last resort: equal-height splitting.
 
-        Sets self._last_extraction_method to 'ocr', 'gap', or 'equal_split'.
+        Note: Gap detection was removed due to 96.7% fail rate.
+        Template-based extraction is handled separately via extract_with_template().
+
+        Sets self._last_extraction_method to 'ocr' or 'equal_split'.
 
         Args:
             image_path: Path to the full answer sheet image
@@ -877,131 +877,6 @@ class ImageProcessor:
                       f"(detected {len(ocr_questions)} of {num_questions} questions)",
                       flush=True)
 
-            elif len(gaps) >= needed:
-                # --- Strategy 2: Page-aware gap classification ---
-                print(f"OCR found {len(ocr_questions)} questions (need {num_questions}), "
-                      f"using page-aware gap classification ({len(gaps)} raw gaps)",
-                      flush=True)
-
-                # Determine page boundaries from PDF page heights
-                page_boundaries = []
-                if page_heights and len(page_heights) > 1:
-                    cumulative = 0
-                    for ph in page_heights[:-1]:
-                        cumulative += ph
-                        page_boundaries.append(cumulative)
-                    print(f"Page boundaries at y={page_boundaries}")
-
-                # Classify gaps with progressive threshold — request enough candidates
-                candidates = self._classify_gaps(
-                    gaps, height, page_boundaries, min_candidates=needed
-                )
-
-                # Define page regions for independent processing
-                if page_boundaries:
-                    page_regions = []
-                    prev = 0
-                    for pb in page_boundaries:
-                        page_regions.append((prev, pb))
-                        prev = pb
-                    page_regions.append((prev, height))
-
-                    # Distribute questions by counting candidates per page
-                    # More candidates on a page = more questions there
-                    candidates_per_page = []
-                    for ps, pe in page_regions:
-                        count = sum(1 for cy, _ in candidates if ps < cy < pe)
-                        candidates_per_page.append(count)
-
-                    total_candidates = sum(candidates_per_page)
-                    questions_per_page = []
-                    remaining_q = num_questions
-
-                    if total_candidates > 0:
-                        for i, count in enumerate(candidates_per_page):
-                            if i == len(page_regions) - 1:
-                                questions_per_page.append(remaining_q)
-                            else:
-                                # Each candidate implies a boundary between 2 questions,
-                                # so candidates + 1 ≈ questions on that page
-                                q_count = max(1, round(
-                                    num_questions * (count + 1) /
-                                    (total_candidates + len(page_regions))
-                                ))
-                                q_count = min(q_count, remaining_q - (len(page_regions) - 1 - i))
-                                questions_per_page.append(q_count)
-                                remaining_q -= q_count
-                    else:
-                        # No candidates at all — distribute proportionally by height
-                        total_page_h = sum(r[1] - r[0] for r in page_regions)
-                        for i, (ps, pe) in enumerate(page_regions):
-                            if i == len(page_regions) - 1:
-                                questions_per_page.append(remaining_q)
-                            else:
-                                page_frac = (pe - ps) / total_page_h
-                                q_count = max(1, round(num_questions * page_frac))
-                                q_count = min(q_count, remaining_q - (len(page_regions) - 1 - i))
-                                questions_per_page.append(q_count)
-                                remaining_q -= q_count
-
-                    print(f"Candidates per page: {candidates_per_page}, "
-                          f"Questions per page: {questions_per_page}")
-
-                    # Select splits independently per page
-                    all_splits = []
-                    for i, (ps, pe) in enumerate(page_regions):
-                        n_splits = questions_per_page[i] - 1
-                        page_splits = self._select_splits_for_page(
-                            candidates, ps, pe, n_splits, height
-                        )
-                        all_splits.extend(page_splits)
-
-                    # Add page boundaries as split points (between pages = between questions)
-                    for pb in page_boundaries:
-                        if not any(abs(pb - s) < height * 0.01 for s in all_splits):
-                            all_splits.append(pb)
-
-                    all_splits.sort()
-                    split_points = [0] + all_splits + [height]
-                else:
-                    # Single page (or no page info): select tallest N-1 gaps
-                    selected = self._select_splits_for_page(
-                        candidates, 0, height, needed, height
-                    )
-                    split_points = [0] + selected + [height]
-
-                # --- Post-processing: subdivide oversized sections ---
-                # If any section is much larger than expected, it likely
-                # contains multiple questions that weren't split
-                avg_section = height / num_questions
-                max_section = avg_section * 1.8
-                refined = [split_points[0]]
-                for i in range(len(split_points) - 1):
-                    section_h = split_points[i + 1] - split_points[i]
-                    if section_h > max_section:
-                        # Subdivide: find gaps inside this section
-                        sub_count = max(1, round(section_h / avg_section))
-                        if sub_count > 1:
-                            section_gaps = [
-                                (cy, ch) for cy, ch in gaps
-                                if split_points[i] + 50 < cy < split_points[i + 1] - 50
-                            ]
-                            sub_splits = self._select_splits_for_page(
-                                section_gaps, split_points[i], split_points[i + 1],
-                                sub_count - 1, height
-                            )
-                            for s in sub_splits:
-                                refined.append(s)
-                    refined.append(split_points[i + 1])
-
-                if len(refined) != len(split_points):
-                    print(f"Post-processing: refined {len(split_points)} -> {len(refined)} points")
-                    split_points = sorted(set(refined))
-
-                self._last_extraction_method = 'gap'
-                print(f"Strategy 2 final split points ({len(split_points)-1} sections): "
-                      f"{split_points}")
-
             else:
                 # --- Strategy 3: Equal division ---
                 print(f"Whitespace detection found {len(gaps)} gaps, "
@@ -1096,6 +971,72 @@ class ImageProcessor:
             # Fall back to simple method
             return self.extract_question_sections(image_path, num_questions)
 
+    def extract_with_template(self, image_path, boundaries, page_heights=None):
+        """
+        Split answer sheet using pre-defined boundaries from the answer key template.
+
+        This is the most reliable extraction method because the answer key has
+        the SAME layout as student answer sheets.
+
+        Args:
+            image_path: Path to the stitched answer sheet image
+            boundaries: list of {"question": N, "start_y": float, "end_y": float}
+                        Y values are percentages (0.0-1.0) of total image height.
+            page_heights: list of individual page heights for page seam avoidance
+
+        Returns:
+            list of cropped question image arrays
+        """
+        img = cv2.imread(image_path)
+        if img is None:
+            print("Template extraction: could not read image", flush=True)
+            return []
+
+        total_height = img.shape[0]
+
+        # Compute page seam positions for boundary adjustment
+        page_seams = []
+        if page_heights and len(page_heights) > 1:
+            cumulative = 0
+            for ph in page_heights[:-1]:
+                cumulative += ph
+                page_seams.append(cumulative)
+
+        question_images = []
+        for b in sorted(boundaries, key=lambda x: x['start_y']):
+            start_px = int(b['start_y'] * total_height)
+            end_px = int(b['end_y'] * total_height)
+
+            # Step 4: Page Transition Handling
+            # If a boundary falls within 20px of a page seam, shift it away
+            seam_margin = 20
+            for seam in page_seams:
+                # Adjust start boundary
+                if abs(start_px - seam) < seam_margin:
+                    if start_px <= seam:
+                        start_px = seam + seam_margin  # shift below the seam
+                    else:
+                        start_px = seam - seam_margin  # shift above the seam
+                # Adjust end boundary
+                if abs(end_px - seam) < seam_margin:
+                    if end_px <= seam:
+                        end_px = seam - seam_margin  # shift above the seam
+                    else:
+                        end_px = seam + seam_margin  # shift below the seam
+
+            # Clamp to image bounds
+            start_px = max(0, min(start_px, total_height - 1))
+            end_px = max(start_px + 1, min(end_px, total_height))
+
+            cropped = img[start_px:end_px, :]
+            question_images.append(cropped)
+
+        print(f"Template extraction: {len(question_images)} questions extracted "
+              f"from {total_height}px image "
+              f"(page_seams={page_seams if page_seams else 'none'})", flush=True)
+
+        return question_images
+
     def save_image_section(self, image_array, output_path):
         """
         Save an image section to file
@@ -1181,14 +1122,20 @@ class ImageProcessor:
         """
         return file_path.lower().endswith('.pdf')
 
-    def process_answer_sheet(self, file_path, num_questions, use_advanced=False):
+    def process_answer_sheet(self, file_path, num_questions, use_advanced=False,
+                             template_boundaries=None):
         """
         Complete processing pipeline for an answer sheet (supports images and PDFs)
+
+        Extraction order: Template → YOLO → OCR → Equal Split
+        (Gap detection removed due to 96.7% fail rate)
 
         Args:
             file_path: Path to the full answer sheet (image or PDF)
             num_questions: Number of questions to extract
             use_advanced: Whether to use advanced extraction (default: False)
+            template_boundaries: Pre-defined boundaries from answer key template
+                                 (list of {"question": N, "start_y": float, "end_y": float})
 
         Returns:
             dict: Processing results with quality info and question images
@@ -1222,27 +1169,41 @@ class ImageProcessor:
             ai_bbox = []
             is_flagged = False
             num_detected = None
+            question_images = []
 
-            # --- Try YOLO first ---
-            yolo_result = None
-            if self.yolo and self.yolo.is_available:
-                yolo_result = self.yolo.detect_questions(image_path, num_questions)
+            # --- Priority 1: Template-based extraction ---
+            if template_boundaries and len(template_boundaries) > 0:
+                question_images = self.extract_with_template(
+                    image_path, template_boundaries, page_heights=page_heights
+                )
+                if len(question_images) == num_questions:
+                    extraction_method = 'template'
+                    print(f"Using template-based extraction ({num_questions} questions)", flush=True)
+                else:
+                    print(f"Template extraction got {len(question_images)} questions "
+                          f"(need {num_questions}), falling back", flush=True)
+                    question_images = []
 
-            if yolo_result and len(yolo_result['question_images']) == num_questions:
-                # YOLO succeeded with correct count — use its results
-                question_images = yolo_result['question_images']
-                extraction_method = yolo_result['extraction_method']
-                ai_confidence = yolo_result['ai_confidence']
-                ai_bbox = yolo_result['ai_bbox']
-                is_flagged = yolo_result['is_flagged']
-                num_detected = yolo_result['num_questions_detected']
-                print(f"Using YOLO extraction (confidence={ai_confidence})", flush=True)
-            else:
-                if yolo_result:
+            # --- Priority 2: YOLO ML model ---
+            if not question_images:
+                yolo_result = None
+                if self.yolo and self.yolo.is_available:
+                    yolo_result = self.yolo.detect_questions(image_path, num_questions)
+
+                if yolo_result and len(yolo_result['question_images']) == num_questions:
+                    question_images = yolo_result['question_images']
+                    extraction_method = yolo_result['extraction_method']
+                    ai_confidence = yolo_result['ai_confidence']
+                    ai_bbox = yolo_result['ai_bbox']
+                    is_flagged = yolo_result['is_flagged']
+                    num_detected = yolo_result['num_questions_detected']
+                    print(f"Using YOLO extraction (confidence={ai_confidence})", flush=True)
+                elif yolo_result:
                     print(f"YOLO detected {len(yolo_result['question_images'])} "
-                          f"questions (need {num_questions}), falling back to heuristics",
-                          flush=True)
-                # --- Fallback to heuristic extraction ---
+                          f"questions (need {num_questions}), falling back", flush=True)
+
+            # --- Priority 3: OCR-based extraction (no gap detection) ---
+            if not question_images:
                 if use_advanced:
                     question_images = self.extract_question_sections_advanced(
                         image_path, num_questions
@@ -1256,7 +1217,7 @@ class ImageProcessor:
             return {
                 'quality_score': quality_score,
                 'confidence_level': confidence_level,
-                'ocr_text': ocr_text[:500],  # Limit OCR text length
+                'ocr_text': ocr_text[:500],
                 'question_images': question_images,
                 'num_sections_extracted': len(question_images),
                 'extraction_method': extraction_method,

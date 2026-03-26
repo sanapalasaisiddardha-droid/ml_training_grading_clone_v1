@@ -25,6 +25,7 @@ const Sidebar = ({ onCollapseChange }) => {
     { path: '/', icon: HiViewGrid, label: 'Dashboard' },
     { path: '/exam-management', icon: HiClipboardList, label: 'Exam Management' },
     { path: '/results-management', icon: HiChartBar, label: 'Results Management' },
+    { path: '/precision-metrics', icon: HiChartBar, label: 'Precision Metrics' },
   ];
 
   return (

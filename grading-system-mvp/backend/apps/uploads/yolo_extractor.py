@@ -15,7 +15,8 @@ class YOLOExtractor:
     """
     Detect and extract question regions from answer sheets using YOLO.
 
-    The model file is expected at backend/models/question_detector.pt.
+    The model file is expected at backend/ml_models/question_detector.pt
+    (falls back to backend/models/question_detector.pt for legacy support).
     If the model doesn't exist, all methods gracefully return None so
     the caller can fall back to heuristic extraction.
     """
@@ -28,9 +29,17 @@ class YOLOExtractor:
     def __init__(self, model_path=None):
         self.model = None
         if model_path is None:
-            model_path = os.path.join(
+            # Check ml_models/ first (new location), then models/ (legacy)
+            ml_models_path = os.path.join(
+                settings.BASE_DIR, 'ml_models', 'question_detector.pt'
+            )
+            legacy_path = os.path.join(
                 settings.BASE_DIR, 'models', 'question_detector.pt'
             )
+            if os.path.exists(ml_models_path):
+                model_path = ml_models_path
+            else:
+                model_path = legacy_path
         self.model_path = model_path
         self._load_model()
 
